@@ -185,7 +185,7 @@ Brief dirilis di **W1D5**, saat materi baru sampai Sesi 5, dan batas pengumpulan
 
 - [x] Langkah **Mulai di sini** selesai (repo public, `SETUP.md`, bot Telegram + tiga grup tim)
 - [x] Baca [Satu hari di H8Mart](#satu-hari-di-h8mart) dan bagian **Skenario** di tiap file guide
-- [ ] [WF5](guide/wf5-reliability-monitoring.md): Error Workflow, alert ke grup Tim Ops, dead-letter (pola lab S05 hari ini)
+- [x] [WF5](guide/wf5-reliability-monitoring.md): Error Workflow, alert ke grup Tim Ops, dead-letter (pola lab S05 hari ini)
 
 Sesi pendukung: S01-S05 (W1D1-W1D5).
 

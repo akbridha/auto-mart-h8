@@ -1,0 +1,83 @@
+﻿{
+    "name":  "4th-WF",
+    "nodes":  [
+                  {
+                      "parameters":  {
+
+                                     },
+                      "type":  "n8n-nodes-base.manualTrigger",
+                      "typeVersion":  1,
+                      "position":  [
+                                       -320,
+                                       0
+                                   ],
+                      "id":  "3b99fb88-b06c-4285-a721-df87a85681fa",
+                      "name":  "Manual Trigger"
+                  },
+                  {
+                      "parameters":  {
+                                         "assignments":  {
+                                                             "assignments":  [
+                                                                                 {
+                                                                                     "id":  "bd20ea59-c2a1-4cd0-8d07-98fcd96e2863",
+                                                                                     "name":  "business_key",
+                                                                                     "value":  "={{ .order_id || .merchant_id || .id }}",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "eb282088-e048-4e5a-8579-cd2de6ed6546",
+                                                                                     "name":  "workflow_name",
+                                                                                     "value":  "={{ .name }}",
+                                                                                     "type":  "string"
+                                                                                 }
+                                                                             ]
+                                                         },
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.set",
+                      "typeVersion":  3.5,
+                      "position":  [
+                                       0,
+                                       0
+                                   ],
+                      "id":  "26d2600d-2a49-4640-8e6f-e5649fe80654",
+                      "name":  "Set error context"
+                  }
+              ],
+    "pinData":  {
+
+                },
+    "connections":  {
+                        "Manual Trigger":  {
+                                               "main":  [
+                                                            {
+                                                                "node":  "Set error context",
+                                                                "type":  "main",
+                                                                "index":  0
+                                                            }
+                                                        ]
+                                           }
+                    },
+    "active":  false,
+    "settings":  {
+                     "executionOrder":  "v1",
+                     "binaryMode":  "separate",
+                     "timeSavedMode":  "fixed",
+                     "errorWorkflow":  "xcRL2cvtFVhMGXnS",
+                     "callerPolicy":  "workflowsFromSameOwner",
+                     "availableInMCP":  false
+                 },
+    "versionId":  "17f5e6f5-0cc0-4f31-ab2e-28dc7fd5ee2d",
+    "meta":  {
+                 "instanceId":  "4493619e095a7e290741e06f915638ea78c2209e3c651ddab3e8aae4ef3232e6"
+             },
+    "nodeGroups":  [
+
+                   ],
+    "id":  "Q5N1pgC2hXqgcIpP",
+    "tags":  [
+
+             ]
+}
