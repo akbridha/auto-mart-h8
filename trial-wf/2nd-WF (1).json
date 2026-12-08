@@ -1,0 +1,183 @@
+{
+  "name": "2nd-WF",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -208,
+        -320
+      ],
+      "id": "f17250ee-42ab-4b3e-87c4-c9f6a695d57a",
+      "name": "Manual Trigger"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d1b4f98b-56c4-4bc0-87bd-adfa1648b227",
+              "name": "business_key",
+              "value": "={{ .order_id || .merchant_id || .id }}",
+              "type": "string"
+            },
+            {
+              "id": "a33f6440-f516-4543-9950-c9a4f59182fe",
+              "name": "workflow_name",
+              "value": "={{ .name }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        128,
+        -192
+      ],
+      "id": "1302dba6-9b98-40e8-b7cf-f62b4687a19a",
+      "name": "Set error context"
+    },
+    {
+      "parameters": {
+        "path": "6e82a2ff-7af1-4232-ba5f-48b6609ca3c9"
+      },
+      "type": "@n8n/n8n-nodes-langchain.mcpTrigger",
+      "typeVersion": 2.1,
+      "position": [
+        48,
+        -544
+      ],
+      "id": "96a4c326-0b10-4683-844b-331fcea3a6fb",
+      "name": "MCP Server Trigger",
+      "webhookId": "6e82a2ff-7af1-4232-ba5f-48b6609ca3c9"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.7,
+      "position": [
+        32,
+        -384
+      ],
+      "id": "c1df2e05-ab19-4941-8a1f-2fb5564f94c9",
+      "name": "Tool KPI Merchant",
+      "credentials": {
+        "postgres": {
+          "id": "4ZxYH9yzlraeMdmR",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.7,
+      "position": [
+        288,
+        -368
+      ],
+      "id": "d0a8ada5-a0f8-41e1-bbdc-d1063ac347ca",
+      "name": "Tool Alasan Batal",
+      "credentials": {
+        "postgres": {
+          "id": "4ZxYH9yzlraeMdmR",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.7,
+      "position": [
+        512,
+        -352
+      ],
+      "id": "c9f93dca-d060-4dc1-aeb9-a55605e89238",
+      "name": "Tool Status Stok",
+      "credentials": {
+        "postgres": {
+          "id": "4ZxYH9yzlraeMdmR",
+          "name": "Postgres account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set error context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tool KPI Merchant": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tool Alasan Batal": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tool Status Stok": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "xcRL2cvtFVhMGXnS",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "55866161-c7ee-4991-bc1b-ec3afb864647",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "4493619e095a7e290741e06f915638ea78c2209e3c651ddab3e8aae4ef3232e6"
+  },
+  "nodeGroups": [],
+  "id": "iONwpY2RChtRkg3S",
+  "tags": []
+}

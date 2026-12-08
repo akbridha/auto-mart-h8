@@ -1,0 +1,673 @@
+{
+  "name": "1st-WF",
+  "nodes": [
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d44e9a6c-ef5a-4eb7-a156-1ace4aa8c36f",
+              "name": "business_key",
+              "value": "={{ .order_id || .merchant_id || .id }}",
+              "type": "string"
+            },
+            {
+              "id": "4fb6c591-f077-4c9d-93d5-020551b87d7e",
+              "name": "workflow_name",
+              "value": "={{ .name }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        432,
+        272
+      ],
+      "id": "d7604645-d9e1-4f3b-a928-d02c24c7639c",
+      "name": "Set error context"
+    },
+    {
+      "parameters": {
+        "path": "53e3e2c2-111e-47f9-8229-789023e79afc",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        128,
+        352
+      ],
+      "id": "8a6f1f50-7216-4bf2-b661-8ed72aa1b729",
+      "name": "Webhook order1",
+      "webhookId": "53e3e2c2-111e-47f9-8229-789023e79afc"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {}
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -64,
+        32
+      ],
+      "id": "a9158f37-2b99-4551-8da3-1c7fa752c079",
+      "name": "trigger daily at "
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        240,
+        16
+      ],
+      "id": "79f3fbdc-c94f-4ecc-81a0-733190594710",
+      "name": "Select rows from a table",
+      "credentials": {
+        "postgres": {
+          "id": "4ZxYH9yzlraeMdmR",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        592,
+        -80
+      ],
+      "id": "e3843a7e-9375-4649-87d6-fd763d99df3e",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        928,
+        48
+      ],
+      "id": "15f150e9-f112-4021-985f-c5ac9fedfdb0",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        1168,
+        112
+      ],
+      "id": "f6942781-d308-407e-af2b-cbc9f362ada5",
+      "name": "Insert rows in a table",
+      "credentials": {
+        "postgres": {
+          "id": "4ZxYH9yzlraeMdmR",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1344,
+        304
+      ],
+      "id": "cb123429-47ae-491c-9c67-ac8f90b06d65",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Loop over input items and add a new field called 'myNewField' to the JSON of each one\nfor (const item of $input.all()) {\n  item.json.myNewField = 1;\n}\n\nreturn $input.all();"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        768,
+        544
+      ],
+      "id": "ec6b0346-5f07-42b8-808b-00179eb0c307",
+      "name": "normalisasi stok"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "92ee8e68-3d3c-49ee-9b3d-85027f447bd5",
+              "leftValue": "",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        960,
+        736
+      ],
+      "id": "dc79ce7a-be59-4349-b51d-fb1f02177197",
+      "name": "Ada Baris Stok?"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1408,
+        800
+      ],
+      "id": "51546668-7e3c-4906-8a72-51235d5b41a9",
+      "name": "Gabungkan Katalog"
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        1232,
+        528
+      ],
+      "id": "160c48f4-0ab5-4661-a79d-9a4359c8eb8d",
+      "name": "Ambil katalog Produk",
+      "credentials": {
+        "postgres": {
+          "id": "4ZxYH9yzlraeMdmR",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        544,
+        688
+      ],
+      "id": "2bee43f0-800d-4a42-bfe5-cc0184489b74",
+      "name": "Gagal : singkron 0 baris"
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        1760,
+        928
+      ],
+      "id": "6e5b50de-b40f-40b1-8cf4-a977212e9ac7",
+      "name": "Upsert Stok",
+      "credentials": {
+        "postgres": {
+          "id": "4ZxYH9yzlraeMdmR",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        464,
+        1168
+      ],
+      "id": "8be04a28-c373-46fc-b91f-0dd0bf879d4f",
+      "name": "Catat Sync Run",
+      "credentials": {
+        "postgres": {
+          "id": "4ZxYH9yzlraeMdmR",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "92ee8e68-3d3c-49ee-9b3d-85027f447bd5",
+              "leftValue": "",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        768,
+        1200
+      ],
+      "id": "19964608-a463-4588-8649-0b5376505479",
+      "name": "Terlalu Lambat?"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1328,
+        1360
+      ],
+      "id": "47713395-33e7-47db-b706-ffd93ec6efb4",
+      "name": "Heartbeat Uptime Kuma"
+    },
+    {
+      "parameters": {
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1056,
+        1136
+      ],
+      "id": "a959c851-4a7b-41fd-bd0e-b2cfd041060f",
+      "name": "Alert Perlambatan",
+      "webhookId": "e4dc2d8a-9cb2-4a63-8844-a0420d77f50e",
+      "credentials": {
+        "telegramApi": {
+          "id": "DwEiuhXt5QOF9n5b",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1856,
+        1216
+      ],
+      "id": "6aa84fcd-864c-4a43-a389-cebd5642ee9d",
+      "name": "Laporkan Produk habis"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "bab47475-f67a-4144-9623-dbb96518e9e0",
+              "leftValue": "",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1536,
+        1360
+      ],
+      "id": "4be9397f-1f4b-4e98-9728-df98d9391118",
+      "name": "Ada Produk Habis Baru?"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "trigger daily at ": {
+      "main": [
+        [
+          {
+            "node": "Set error context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook order1": {
+      "main": [
+        [
+          {
+            "node": "Set error context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select rows from a table": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "normalisasi stok",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Insert rows in a table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert rows in a table": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "normalisasi stok": {
+      "main": [
+        [
+          {
+            "node": "Ada Baris Stok?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ada Baris Stok?": {
+      "main": [
+        [
+          {
+            "node": "Gabungkan Katalog",
+            "type": "main",
+            "index": 1
+          },
+          {
+            "node": "Ambil katalog Produk",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Gagal : singkron 0 baris",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ambil katalog Produk": {
+      "main": [
+        [
+          {
+            "node": "Gabungkan Katalog",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Gabungkan Katalog": {
+      "main": [
+        [
+          {
+            "node": "Upsert Stok",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert Stok": {
+      "main": [
+        [
+          {
+            "node": "Catat Sync Run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Catat Sync Run": {
+      "main": [
+        [
+          {
+            "node": "Terlalu Lambat?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Terlalu Lambat?": {
+      "main": [
+        [
+          {
+            "node": "Alert Perlambatan",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Heartbeat Uptime Kuma",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert Perlambatan": {
+      "main": [
+        [
+          {
+            "node": "Heartbeat Uptime Kuma",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Heartbeat Uptime Kuma": {
+      "main": [
+        [
+          {
+            "node": "Ada Produk Habis Baru?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ada Produk Habis Baru?": {
+      "main": [
+        [
+          {
+            "node": "Laporkan Produk habis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "xcRL2cvtFVhMGXnS",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "22f0ef3c-1108-4a98-9e0d-d551935f4248",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "4493619e095a7e290741e06f915638ea78c2209e3c651ddab3e8aae4ef3232e6"
+  },
+  "nodeGroups": [],
+  "id": "zNaiNhj6pEW4JmKk",
+  "tags": []
+}
