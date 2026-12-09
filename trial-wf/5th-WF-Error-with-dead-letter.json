@@ -6,23 +6,23 @@
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
       "position": [
-        160,
-        -520
+        208,
+        -48
       ],
-      "id": "e8c768dc-a4a3-4b05-9085-4e62558c7ae6",
+      "id": "faa6ffa6-63c2-414b-8709-2377dd17f9e5",
       "name": "Manual Trigger"
     },
     {
       "parameters": {
-        "jsCode": "return [{ json: { workflow_name: 'WF4 Kompensasi & Refund', failed_node: 'Payment API - Refund', error_message: 'payment_gateway_unavailable after retry limit', execution_url: 'https://n8n.example.com/workflow/DBcF7TLdxfKn70bi/executions/9001', execution_id: '9001', business_key: 'HM-SP-099', order_id: 'HM-SP-099', merchant_id: 'M001', failed_at: '2026-12-09T10:53:00+08:00', attempts: 3, max_attempts: 3, retry_exhausted: true, status: 'failed (retry exhausted)', payload: { order_id: 'HM-SP-099', amount: 296000, provider: 'payment-api' } } }];"
+        "jsCode": "return [\n  {\n    json: {\n      workflow_name: '1st-WF',\n      failed_node: 'Payment API - Refund',\n      error_message: '[business_key=ORD-12345] Simulasi payment failure after retry limit',\n      execution_url: 'http://localhost:5690/workflow/WE9KrGaqNplRo1Fq/executions/5',\n      execution_id: '5',\n      business_key: 'ORD-12345',\n      order_id: 'ORD-12345',\n      customer_name: 'Budi Santoso',\n      failed_at: new Date().toISOString(),\n      attempts: 3,\n      max_attempts: 3,\n      retry_exhausted: true,\n      status: 'failed (retry exhausted)',\n      payload: {\n        order_id: 'ORD-12345',\n        business_key: 'ORD-12345',\n        customer_name: 'Budi Santoso',\n        items: [\n          {\n            sku: 'PROD-01',\n            qty: 2,\n            price: 50000\n          }\n        ],\n        total: 100000,\n        status: 'paid',\n        provider: 'payment-api'\n      }\n    }\n  }\n];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        464,
-        -544
+        512,
+        -64
       ],
-      "id": "eb388be8-e567-4e5a-8579-cd2de6ed6546",
+      "id": "ce52f484-c3d1-4cc0-a21e-bb497e41d572",
       "name": "Manual Dummy Error Data"
     },
     {
@@ -74,7 +74,7 @@
             {
               "id": "3342a528-f9f9-40a3-b3ed-e1ead7e1c3bf",
               "name": "business_key",
-              "value": "={{ $json.business_key || $json.order_id || $json.merchant_id || 'unknown-business-key' }}",
+              "value": "={{ $json.business_key || $json.order_id || $json.merchant_id || (($json.error_message || '').match(/business_key=([^\\]]+)/i) || [])[1] || 'unknown-business-key' }}",
               "type": "string"
             },
             {
@@ -108,10 +108,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.5,
       "position": [
-        480,
-        -240
+        528,
+        240
       ],
-      "id": "07de777a-cd98-482d-8bd4-b61f942e5691",
+      "id": "03a10a86-5183-4043-b6a6-c5c509fe57d1",
       "name": "set info error"
     },
     {
@@ -148,15 +148,15 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        1360,
-        -592
+        1408,
+        -112
       ],
-      "id": "407ed881-c682-493e-b673-684e645719cd",
+      "id": "edf72d3b-3d00-4a3e-b756-06e66e4d0bf2",
       "name": "kirim ke tele ops",
       "webhookId": "d73b4c79-149a-42ef-ab0e-94ee3f2b5e5b",
       "credentials": {
         "telegramApi": {
-          "id": "cDqXx1fpizAYOxBv",
+          "id": "zGfKpnN6COPpagxN",
           "name": "Telegram account"
         }
       }
@@ -166,10 +166,10 @@
       "type": "n8n-nodes-base.errorTrigger",
       "typeVersion": 1,
       "position": [
-        160,
-        -240
+        208,
+        240
       ],
-      "id": "b68aaab9-afd4-447d-b9ac-e01a99fd82ac",
+      "id": "389dc587-0c19-416f-966d-6bb2ff65eaac",
       "name": "Error Trigger"
     },
     {
@@ -194,15 +194,16 @@
             }
           ],
           "combinator": "and"
-        }
+        },
+        "options": {}
       },
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1088,
-        -368
+        1136,
+        160
       ],
-      "id": "5d4e1b5e-0f39-4b1c-b5a3-2b7c5b0f3c11",
+      "id": "bc8c3c70-6970-4ab8-b966-bbaa1db239a3",
       "name": "IF Retry Habis?"
     },
     {
@@ -216,11 +217,17 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        1376,
-        -304
+        1424,
+        176
       ],
-      "id": "0930ab14-5481-469f-84de-3ac9c8f38e90",
-      "name": "simpan ke dead-letter"
+      "id": "baa21147-2710-4627-8025-a65b5ade6ab9",
+      "name": "simpan ke dead-letter",
+      "credentials": {
+        "postgres": {
+          "id": "yzi5fjVZDpj8l93j",
+          "name": "Postgres account"
+        }
+      }
     }
   ],
   "pinData": {},
@@ -282,22 +289,21 @@
             "type": "main",
             "index": 0
           }
-        ],
-        []
+        ]
       ]
     }
   },
-  "active": false,
+  "active": true,
   "settings": {
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "9e591aac-c867-4e11-b006-bcba6665e819",
+  "versionId": "4d6358d5-cdc7-4911-b428-1f493b56eb3c",
   "meta": {
-    "instanceId": "4d9111225da46ac1835bc481eca1593bdd1361424733bba5830f21e4b70b5566",
-    "templateCredsSetupCompleted": true
+    "templateCredsSetupCompleted": true,
+    "instanceId": "63b0bc1262003812858081d9b464c7eb4fe0fdbd19c284545d5d99ca41a12075"
   },
   "nodeGroups": [],
-  "id": "DBcF7TLdxfKn70bi",
+  "id": "WeTQ3PLCP7GYxBig",
   "tags": []
 }
