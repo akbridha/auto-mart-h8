@@ -11,6 +11,7 @@ services:
     ports:
       - "127.0.0.1:${N8N_HOST_PORT:-5690}:5678"  # hanya laptop sendiri, tidak terbuka ke Wi-Fi
     environment:
+      - NODE_OPTIONS=--dns-result-order=ipv4first
       - GENERIC_TIMEZONE=Asia/Jakarta
       - TZ=Asia/Jakarta
       # URL yang dipakai n8n untuk Production URL webhook dan resume URL node Wait (bukan WEBHOOK_URL: deprecated sejak 2.35.0).

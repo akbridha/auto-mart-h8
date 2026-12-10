@@ -1,343 +1,309 @@
-﻿{
-    "name":  "5th-WF-Error-with-dead-letter",
-    "nodes":  [
+{
+  "name": "5th-WF-Error-with-dead-letter",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        208,
+        -48
+      ],
+      "id": "faa6ffa6-63c2-414b-8709-2377dd17f9e5",
+      "name": "Manual Trigger"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [\n  {\n    json: {\n      workflow_name: '1st-WF',\n      failed_node: 'Payment API - Refund',\n      error_message: '[business_key=ORD-12345] Simulasi payment failure after retry limit',\n      execution_url: 'http://localhost:5690/workflow/WE9KrGaqNplRo1Fq/executions/5',\n      execution_id: '5',\n      business_key: 'ORD-12345',\n      order_id: 'ORD-12345',\n      customer_name: 'Budi Santoso',\n      failed_at: new Date().toISOString(),\n      attempts: 3,\n      max_attempts: 3,\n      retry_exhausted: true,\n      status: 'failed (retry exhausted)',\n      payload: {\n        order_id: 'ORD-12345',\n        business_key: 'ORD-12345',\n        customer_name: 'Budi Santoso',\n        items: [\n          {\n            sku: 'PROD-01',\n            qty: 2,\n            price: 50000\n          }\n        ],\n        total: 100000,\n        status: 'paid',\n        provider: 'payment-api'\n      }\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        512,
+        -64
+      ],
+      "id": "ce52f484-c3d1-4cc0-a21e-bb497e41d572",
+      "name": "Manual Dummy Error Data"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "90a2d89d-f2eb-4475-ae0e-aac5f66f2d66",
+              "name": "workflow_name",
+              "value": "={{ $json.workflow_name || $json.workflow?.name || $workflow.name || 'Unknown workflow' }}",
+              "type": "string"
+            },
+            {
+              "id": "bb9d77bf-c90f-4136-8e62-4b88cd583658",
+              "name": "failed_node",
+              "value": "={{ $json.failed_node || $json.execution?.lastNodeExecuted || 'Unknown node' }}",
+              "type": "string"
+            },
+            {
+              "id": "d959dbc3-169e-460b-bce8-fe2e5cfdf5a3",
+              "name": "error_message",
+              "value": "={{ $json.error_message || $json.execution?.error?.message || 'Workflow execution failed' }}",
+              "type": "string"
+            },
+            {
+              "id": "01919264-2e95-4658-bc3d-6adc7040847c",
+              "name": "execution_url",
+              "value": "={{ $json.execution_url || $json.execution?.url || 'https://n8n.example.com/executions/' + String($json.execution_id || $execution.id) }}",
+              "type": "string"
+            },
+            {
+              "id": "7c57bf79-bb7e-465f-acb1-6a79b9a7e6c1",
+              "name": "status",
+              "value": "={{ $json.status || 'failed (retry exhausted)' }}",
+              "type": "string"
+            },
+            {
+              "id": "37e8ddf8-fa8a-4959-8a96-d314580dff96",
+              "name": "failed_at",
+              "value": "={{ $json.failed_at || $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "50bd7084-ef8b-47d0-a8fa-41f41da0985b",
+              "name": "execution_id",
+              "value": "={{ String($json.execution_id || $json.execution?.id || 'unknown') }}",
+              "type": "string"
+            },
+            {
+              "id": "3342a528-f9f9-40a3-b3ed-e1ead7e1c3bf",
+              "name": "business_key",
+              "value": "={{ $json.business_key || $json.order_id || $json.merchant_id || (($json.error_message || '').match(/business_key=([^\\]]+)/i) || [])[1] || 'unknown-business-key' }}",
+              "type": "string"
+            },
+            {
+              "id": "attempts",
+              "name": "attempts",
+              "value": "={{ Number($json.attempts || 1) }}",
+              "type": "number"
+            },
+            {
+              "id": "max_attempts",
+              "name": "max_attempts",
+              "value": "={{ Number($json.max_attempts || $json.attempts || 1) }}",
+              "type": "number"
+            },
+            {
+              "id": "retry_exhausted",
+              "name": "retry_exhausted",
+              "value": "={{ Boolean($json.retry_exhausted) }}",
+              "type": "boolean"
+            },
+            {
+              "id": "payload",
+              "name": "payload",
+              "value": "={{ $json.payload || $json }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        528,
+        240
+      ],
+      "id": "03a10a86-5183-4043-b6a6-c5c509fe57d1",
+      "name": "set info error"
+    },
+    {
+      "parameters": {
+        "chatId": "-1005958076811",
+        "text": "=[ERROR] H8Mart\nWorkflow: {{ $json.workflow_name }}\nNode: {{ $json.failed_node }}\nWaktu: {{ $json.failed_at }}\nBusiness key: {{ $json.business_key }}\nExecution ID: {{ $json.execution_id }}\nAttempts: {{ $json.attempts }}/{{ $json.max_attempts }}\nError: {{ $json.error_message.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') }}\nDetail: {{ $json.execution_url }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
                   {
-                      "parameters":  {
-
-                                     },
-                      "type":  "n8n-nodes-base.manualTrigger",
-                      "typeVersion":  1,
-                      "position":  [
-                                       -928,
-                                       -784
-                                   ],
-                      "id":  "a402fd32-e415-4f69-b619-5450029f6d88",
-                      "name":  "clik simulasi error"
+                    "text": "Oke",
+                    "additionalFields": {
+                      "callback_data": "Okey"
+                    }
                   },
                   {
-                      "parameters":  {
-                                         "assignments":  {
-                                                             "assignments":  [
-                                                                                 {
-                                                                                     "id":  "90a2d89d-f2eb-4475-ae0e-aac5f66f2d66",
-                                                                                     "name":  "workflow_name",
-                                                                                     "value":  "={{ $json.workflow?.name || $json.workflow_name || $workflow.name }}",
-                                                                                     "type":  "string"
-                                                                                 },
-                                                                                 {
-                                                                                     "id":  "bb9d77bf-c90f-4136-8e62-4b88cd583658",
-                                                                                     "name":  "failed_node",
-                                                                                     "value":  "={{ $json.execution?.lastNodeExecuted || $json.failed_node || \"unknown\" }}",
-                                                                                     "type":  "string"
-                                                                                 },
-                                                                                 {
-                                                                                     "id":  "d959dbc3-169e-460b-bce8-fe2e5cfdf5a3",
-                                                                                     "name":  "error_message",
-                                                                                     "value":  "={{ $json.execution?.error?.message || $json.error_message || \"Workflow execution failed\" }}",
-                                                                                     "type":  "string"
-                                                                                 },
-                                                                                 {
-                                                                                     "id":  "01919264-2e95-4658-bc3d-6adc7040847c",
-                                                                                     "name":  "execution_url",
-                                                                                     "value":  "={{ $json.execution?.url || $json.execution_url || \"\" }}",
-                                                                                     "type":  "string"
-                                                                                 },
-                                                                                 {
-                                                                                     "id":  "7c57bf79-bb7e-465f-acb1-6a79b9a7e6c1",
-                                                                                     "name":  "status",
-                                                                                     "value":  "failed (needs review)",
-                                                                                     "type":  "string"
-                                                                                 },
-                                                                                 {
-                                                                                     "id":  "37e8ddf8-fa8a-4959-8a96-d314580dff96",
-                                                                                     "name":  "failed_at",
-                                                                                     "value":  "={{ $now.toISO() }}",
-                                                                                     "type":  "string"
-                                                                                 },
-                                                                                 {
-                                                                                     "id":  "50bd7084-ef8b-47d0-a8fa-41f41da0985b",
-                                                                                     "name":  "execution_id",
-                                                                                     "value":  "={{ $json.execution?.id || $json.execution_id || $execution.id }}",
-                                                                                     "type":  "string"
-                                                                                 },
-                                                                                 {
-                                                                                     "id":  "3342a528-f9f9-40a3-b3ed-e1ead7e1c3bf",
-                                                                                     "name":  "business_key",
-                                                                                     "value":  "={{ $json.business_key || $json.order_id || $json.merchant_id || $json.execution?.id || $execution.id }}",
-                                                                                     "type":  "string"
-                                                                                 }
-                                                                             ]
-                                                         },
-                                         "options":  {
-
-                                                     }
-                                     },
-                      "type":  "n8n-nodes-base.set",
-                      "typeVersion":  3.5,
-                      "position":  [
-                                       -752,
-                                       -816
-                                   ],
-                      "id":  "8283d33a-d2e3-40b1-94f0-1ab3e12839a9",
-                      "name":  "set info error"
-                  },
-                  {
-                      "parameters":  {
-                                         "chatId":  "-1005958076811",
-                                         "text":  "=[ALERT] Workflow \u0027{{ $json.workflow_name }}\u0027 gagal di node \u0027{{ $json.failed_node }}\u0027 pada {{ $json.failed_at }}: {{ $json.error_message.replace(/\u0026/g,\u0027\u0026amp;\u0027).replace(/\u003c/g,\u0027\u0026lt;\u0027).replace(/\u003e/g,\u0027\u0026gt;\u0027) }}. Detail: {{ $json.execution_url }}",
-                                         "replyMarkup":  "inlineKeyboard",
-                                         "inlineKeyboard":  {
-                                                                "rows":  [
-                                                                             {
-                                                                                 "row":  {
-                                                                                             "buttons":  [
-                                                                                                             {
-                                                                                                                 "text":  "Oke",
-                                                                                                                 "additionalFields":  {
-                                                                                                                                          "callback_data":  "Okey"
-                                                                                                                                      }
-                                                                                                             },
-                                                                                                             {
-                                                                                                                 "text":  "Garoxx",
-                                                                                                                 "additionalFields":  {
-                                                                                                                                          "callback_data":  "OkeyJugak"
-                                                                                                                                      }
-                                                                                                             }
-                                                                                                         ]
-                                                                                         }
-                                                                             }
-                                                                         ]
-                                                            },
-                                         "additionalFields":  {
-                                                                  "appendAttribution":  false
-                                                              }
-                                     },
-                      "type":  "n8n-nodes-base.telegram",
-                      "typeVersion":  1.2,
-                      "position":  [
-                                       -368,
-                                       -896
-                                   ],
-                      "id":  "112fbd9f-d279-4b95-975e-7f56365b9256",
-                      "name":  "kirim ke tele ops",
-                      "webhookId":  "d73b4c79-149a-42ef-ab0e-94ee3f2b5e5b",
-                      "credentials":  {
-                                          "telegramApi":  {
-                                                              "id":  "DwEiuhXt5QOF9n5b",
-                                                              "name":  "Telegram account"
-                                                          }
-                                      }
-                  },
-                  {
-                      "parameters":  {
-                                         "operation":  "executeQuery",
-                                         "query":  "INSERT INTO ops.dead_letter\n(workflow, node, execution_id, business_key, error_message, payload, attempts)\nVALUES ($1, $2, $3, $4, $5, $6::jsonb, $7);",
-                                         "options":  {
-                                                         "queryReplacement":  "=={{ [\n  String($json.workflow_name || \u0027\u0027),\n  String($json.failed_node || \u0027\u0027),\n  String($json.execution_id || \u0027\u0027),\n  String($json.business_key || \u0027\u0027),\n  String($json.error_message || \u0027\u0027),\n  JSON.stringify($json),\n  1\n] }}"
-                                                     }
-                                     },
-                      "type":  "n8n-nodes-base.postgres",
-                      "typeVersion":  2.6,
-                      "position":  [
-                                       -416,
-                                       -720
-                                   ],
-                      "id":  "26801bfa-2113-4e40-90bb-efecf0ea13c7",
-                      "name":  "simpan ke dead-letter",
-                      "credentials":  {
-                                          "postgres":  {
-                                                           "id":  "4ZxYH9yzlraeMdmR",
-                                                           "name":  "Postgres account"
-                                                       }
-                                      }
-                  },
-                  {
-                      "parameters":  {
-                                         "assignments":  {
-                                                             "assignments":  [
-                                                                                 {
-                                                                                     "id":  "90a2d89f-f2eb-4475-ae0e-aac5f66f2d66",
-                                                                                     "name":  "workflow_name",
-                                                                                     "value":  "={{ $json.workflow.name }}",
-                                                                                     "type":  "string"
-                                                                                 },
-                                                                                 {
-                                                                                     "id":  "bb9d77bf-c90f-4136-8e62-4b88cd583658",
-                                                                                     "name":  "failed_node",
-                                                                                     "value":  "={{ $json.execution.lastNodeExecuted }}",
-                                                                                     "type":  "string"
-                                                                                 },
-                                                                                 {
-                                                                                     "id":  "d959dbc3-169e-460b-bce8-fe2e5cfdf5a3",
-                                                                                     "name":  "error_message",
-                                                                                     "value":  "={{ $json.execution.error.message }}",
-                                                                                     "type":  "string"
-                                                                                 },
-                                                                                 {
-                                                                                     "id":  "01919264-2e95-4658-bc3d-6adc7040847c",
-                                                                                     "name":  "execution_url",
-                                                                                     "value":  "={{ $json.execution.url }}",
-                                                                                     "type":  "string"
-                                                                                 },
-                                                                                 {
-                                                                                     "id":  "7c57bf79-bb7e-465f-acb1-6a79b9a7e6c1",
-                                                                                     "name":  "status",
-                                                                                     "value":  "failed (needs review)",
-                                                                                     "type":  "string"
-                                                                                 },
-                                                                                 {
-                                                                                     "id":  "37e8ddf8-fa8a-4959-8a96-d314580dff96",
-                                                                                     "name":  "failed_at",
-                                                                                     "value":  "={{ $now.toISO() }}",
-                                                                                     "type":  "string"
-                                                                                 },
-                                                                                 {
-                                                                                     "id":  "c3d3c0f0-8af8-4a0d-89a6-0f46c6a7e5a1",
-                                                                                     "name":  "business_key",
-                                                                                     "value":  "={{ $json.order_id || $json.merchant_id || $json.execution.id }}",
-                                                                                     "type":  "string"
-                                                                                 }
-                                                                             ]
-                                                         },
-                                         "options":  {
-
-                                                     }
-                                     },
-                      "type":  "n8n-nodes-base.set",
-                      "typeVersion":  3.5,
-                      "position":  [
-                                       -480,
-                                       -320
-                                   ],
-                      "id":  "fe798460-3bfa-4703-9d8f-020b18d93313",
-                      "name":  "set info error1"
-                  },
-                  {
-                      "parameters":  {
-                                         "chatId":  "-1005958076811",
-                                         "text":  "=[ALERT] Workflow \u0027{{ $json.workflow_name }}\u0027 gagal di node \u0027{{ $json.failed_node }}\u0027 pada {{ $json.failed_at }} (business key: {{ $json.business_key }}): {{ $json.error_message.replace(/\u0026/g,\u0027\u0026amp;\u0027).replace(/\u003c/g,\u0027\u0026lt;\u0027).replace(/\u003e/g,\u0027\u0026gt;\u0027) }}. Detail: {{ $json.execution_url }}",
-                                         "replyMarkup":  "inlineKeyboard",
-                                         "inlineKeyboard":  {
-                                                                "rows":  [
-                                                                             {
-                                                                                 "row":  {
-                                                                                             "buttons":  [
-                                                                                                             {
-                                                                                                                 "text":  "Oke",
-                                                                                                                 "additionalFields":  {
-                                                                                                                                          "callback_data":  "Okey"
-                                                                                                                                      }
-                                                                                                             },
-                                                                                                             {
-                                                                                                                 "text":  "Garoxx",
-                                                                                                                 "additionalFields":  {
-                                                                                                                                          "callback_data":  "OkeyJugak"
-                                                                                                                                      }
-                                                                                                             }
-                                                                                                         ]
-                                                                                         }
-                                                                             }
-                                                                         ]
-                                                            },
-                                         "additionalFields":  {
-                                                                  "appendAttribution":  false
-                                                              }
-                                     },
-                      "type":  "n8n-nodes-base.telegram",
-                      "typeVersion":  1.2,
-                      "position":  [
-                                       -384,
-                                       -128
-                                   ],
-                      "id":  "1e74b93f-1f06-4b12-aca8-bbf229adaff4",
-                      "name":  "kirim ke tele ops1",
-                      "webhookId":  "d73b4c79-149a-42ef-ab0e-94ee3f2b5e5b",
-                      "credentials":  {
-                                          "telegramApi":  {
-                                                              "id":  "DwEiuhXt5QOF9n5b",
-                                                              "name":  "Telegram account"
-                                                          }
-                                      }
-                  },
-                  {
-                      "parameters":  {
-
-                                     },
-                      "type":  "n8n-nodes-base.errorTrigger",
-                      "typeVersion":  1,
-                      "position":  [
-                                       -976,
-                                       -592
-                                   ],
-                      "id":  "b2939d89-59d6-423c-ac6b-ce7b86441cd8",
-                      "name":  "Error Trigger"
+                    "text": "Garoxx",
+                    "additionalFields": {
+                      "callback_data": "OkeyJugak"
+                    }
                   }
-              ],
-    "pinData":  {
-
-                },
-    "connections":  {
-                        "clik simulasi error":  {
-                                                    "main":  [
-                                                                 [
-                                                                     {
-                                                                         "node":  "set info error",
-                                                                         "type":  "main",
-                                                                         "index":  0
-                                                                     }
-                                                                 ]
-                                                             ]
-                                                },
-                        "set info error":  {
-                                               "main":  [
-                                                            [
-                                                                {
-                                                                    "node":  "kirim ke tele ops",
-                                                                    "type":  "main",
-                                                                    "index":  0
-                                                                },
-                                                                {
-                                                                    "node":  "simpan ke dead-letter",
-                                                                    "type":  "main",
-                                                                    "index":  0
-                                                                }
-                                                            ]
-                                                        ]
-                                           },
-                        "set info error1":  {
-                                                "main":  [
-                                                             [
-
-                                                             ]
-                                                         ]
-                                            },
-                        "Error Trigger":  {
-                                              "main":  [
-                                                           [
-                                                               {
-                                                                   "node":  "set info error",
-                                                                   "type":  "main",
-                                                                   "index":  0
-                                                               }
-                                                           ]
-                                                       ]
-                                          }
-                    },
-    "active":  true,
-    "settings":  {
-                     "executionOrder":  "v1",
-                     "binaryMode":  "separate"
-                 },
-    "versionId":  "bc827faf-e357-49dd-ad45-edd5ed450ffa",
-    "meta":  {
-                 "templateCredsSetupCompleted":  true,
-                 "instanceId":  "4493619e095a7e290741e06f915638ea78c2209e3c651ddab3e8aae4ef3232e6"
-             },
-    "nodeGroups":  [
-
-                   ],
-    "id":  "xcRL2cvtFVhMGXnS",
-    "tags":  [
-
-             ]
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1408,
+        -112
+      ],
+      "id": "edf72d3b-3d00-4a3e-b756-06e66e4d0bf2",
+      "name": "kirim ke tele ops",
+      "webhookId": "d73b4c79-149a-42ef-ab0e-94ee3f2b5e5b",
+      "credentials": {
+        "telegramApi": {
+          "id": "zGfKpnN6COPpagxN",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        208,
+        240
+      ],
+      "id": "389dc587-0c19-416f-966d-6bb2ff65eaac",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "retry-exhausted-check",
+              "leftValue": "={{ $json.retry_exhausted }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1136,
+        160
+      ],
+      "id": "bc8c3c70-6970-4ab8-b966-bbaa1db239a3",
+      "name": "IF Retry Habis?"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO ops.dead_letter\n(workflow, node, execution_id, business_key, error_message, payload, attempts)\nVALUES ($1, $2, $3, $4, $5, $6::jsonb, $7);",
+        "options": {
+          "queryReplacement": "={{ [String($json.workflow_name || ''), String($json.failed_node || ''), String($json.execution_id || ''), String($json.business_key || ''), String($json.error_message || ''), JSON.stringify($json.payload || $json), Number($json.attempts || 1)] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1424,
+        176
+      ],
+      "id": "baa21147-2710-4627-8025-a65b5ade6ab9",
+      "name": "simpan ke dead-letter",
+      "credentials": {
+        "postgres": {
+          "id": "yzi5fjVZDpj8l93j",
+          "name": "Postgres account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Manual Dummy Error Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "set info error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual Dummy Error Data": {
+      "main": [
+        [
+          {
+            "node": "set info error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "set info error": {
+      "main": [
+        [
+          {
+            "node": "kirim ke tele ops",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "IF Retry Habis?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Retry Habis?": {
+      "main": [
+        [
+          {
+            "node": "simpan ke dead-letter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "4d6358d5-cdc7-4911-b428-1f493b56eb3c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "63b0bc1262003812858081d9b464c7eb4fe0fdbd19c284545d5d99ca41a12075"
+  },
+  "nodeGroups": [],
+  "id": "WeTQ3PLCP7GYxBig",
+  "tags": []
 }

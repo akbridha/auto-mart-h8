@@ -1,0 +1,36 @@
+curl -X POST http://localhost:5690/webhook/webhook/order-created \
+  -H "Content-Type: application/json" \
+  -d '{
+    "order_id": "ORD-12345",
+    "customer_name": "Budi Santoso",
+    "items": [
+      {
+        "sku": "PROD-01",
+        "qty": 2,
+        "price": 50000
+      }
+    ],
+    "total": 100000,
+    "status": "paid"
+  }'
+
+
+pakai bearer   ==============
+
+Lenovo@SpesiesBerjalanTegak MINGW64 ~
+$ curl -X POST http://localhost:5690/webhook/order-created \
+  -H "Content-Type: application/json" \
+  -H "X-H8Mart-Token: h8mart-webhook-lab" \
+  -d '{
+    "order_id": "ORD-12345",
+    "customer_name": "Budi Santoso",
+    "items": [
+      {
+        "sku": "PROD-01",
+        "qty": 2,
+        "price": 50000
+      }
+    ],
+    "total": 100000,
+    "status": "paid"
+  }'

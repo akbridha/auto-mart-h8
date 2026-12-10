@@ -1,0 +1,303 @@
+{
+  "name": "WF5 - Error Handler Ops",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        160,
+        -520
+      ],
+      "id": "e8c768dc-a4a3-4b05-9085-4e62558c7ae6",
+      "name": "Manual Trigger - Test Error Handler"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { workflow_name: 'WF4 Kompensasi & Refund', failed_node: 'Payment API - Refund', error_message: 'payment_gateway_unavailable after retry limit', execution_url: 'https://n8n.example.com/workflow/DBcF7TLdxfKn70bi/executions/9001', execution_id: '9001', business_key: 'HM-SP-099', order_id: 'HM-SP-099', merchant_id: 'M001', failed_at: '2026-12-09T10:53:00+08:00', attempts: 3, max_attempts: 3, retry_exhausted: true, status: 'failed (retry exhausted)', payload: { order_id: 'HM-SP-099', amount: 296000, provider: 'payment-api' } } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        464,
+        -544
+      ],
+      "id": "eb388be8-e567-4e5a-8579-cd2de6ed6546",
+      "name": "Generate Dummy Error"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "90a2d89d-f2eb-4475-ae0e-aac5f66f2d66",
+              "name": "workflow_name",
+              "value": "={{ $json.workflow_name || $json.workflow?.name || $workflow.name || 'Unknown workflow' }}",
+              "type": "string"
+            },
+            {
+              "id": "bb9d77bf-c90f-4136-8e62-4b88cd583658",
+              "name": "failed_node",
+              "value": "={{ $json.failed_node || $json.execution?.lastNodeExecuted || 'Unknown node' }}",
+              "type": "string"
+            },
+            {
+              "id": "d959dbc3-169e-460b-bce8-fe2e5cfdf5a3",
+              "name": "error_message",
+              "value": "={{ $json.error_message || $json.execution?.error?.message || 'Workflow execution failed' }}",
+              "type": "string"
+            },
+            {
+              "id": "01919264-2e95-4658-bc3d-6adc7040847c",
+              "name": "execution_url",
+              "value": "={{ $json.execution_url || $json.execution?.url || 'https://n8n.example.com/executions/' + String($json.execution_id || $execution.id) }}",
+              "type": "string"
+            },
+            {
+              "id": "7c57bf79-bb7e-465f-acb1-6a79b9a7e6c1",
+              "name": "status",
+              "value": "={{ $json.status || 'failed (retry exhausted)' }}",
+              "type": "string"
+            },
+            {
+              "id": "37e8ddf8-fa8a-4959-8a96-d314580dff96",
+              "name": "failed_at",
+              "value": "={{ $json.failed_at || $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "50bd7084-ef8b-47d0-a8fa-41f41da0985b",
+              "name": "execution_id",
+              "value": "={{ String($json.execution_id || $json.execution?.id || 'unknown') }}",
+              "type": "string"
+            },
+            {
+              "id": "3342a528-f9f9-40a3-b3ed-e1ead7e1c3bf",
+              "name": "business_key",
+              "value": "={{ $json.business_key || $json.order_id || $json.merchant_id || 'unknown-business-key' }}",
+              "type": "string"
+            },
+            {
+              "id": "attempts",
+              "name": "attempts",
+              "value": "={{ Number($json.attempts || 1) }}",
+              "type": "number"
+            },
+            {
+              "id": "max_attempts",
+              "name": "max_attempts",
+              "value": "={{ Number($json.max_attempts || $json.attempts || 1) }}",
+              "type": "number"
+            },
+            {
+              "id": "retry_exhausted",
+              "name": "retry_exhausted",
+              "value": "={{ Boolean($json.retry_exhausted) }}",
+              "type": "boolean"
+            },
+            {
+              "id": "payload",
+              "name": "payload",
+              "value": "={{ $json.payload || $json }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        480,
+        -240
+      ],
+      "id": "07de777a-cd98-482d-8bd4-b61f942e5691",
+      "name": "Normalize Error Context"
+    },
+    {
+      "parameters": {
+        "chatId": "-1005958076811",
+        "text": "=[ERROR] H8Mart\nWorkflow: {{ $json.workflow_name }}\nNode: {{ $json.failed_node }}\nWaktu: {{ $json.failed_at }}\nBusiness key: {{ $json.business_key }}\nExecution ID: {{ $json.execution_id }}\nAttempts: {{ $json.attempts }}/{{ $json.max_attempts }}\nError: {{ $json.error_message.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') }}\nDetail: {{ $json.execution_url }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "Oke",
+                    "additionalFields": {
+                      "callback_data": "Okey"
+                    }
+                  },
+                  {
+                    "text": "Garoxx",
+                    "additionalFields": {
+                      "callback_data": "OkeyJugak"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1360,
+        -592
+      ],
+      "id": "407ed881-c682-493e-b673-684e645719cd",
+      "name": "Send Alert to Ops Telegram",
+      "webhookId": "d73b4c79-149a-42ef-ab0e-94ee3f2b5e5b",
+      "credentials": {
+        "telegramApi": {
+          "id": "cDqXx1fpizAYOxBv",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        160,
+        -240
+      ],
+      "id": "b68aaab9-afd4-447d-b9ac-e01a99fd82ac",
+      "name": "Error Trigger - Source Workflow Handler"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "retry-exhausted-check",
+              "leftValue": "={{ $json.retry_exhausted }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1088,
+        -368
+      ],
+      "id": "5d4e1b5e-0f39-4b1c-b5a3-2b7c5b0f3c11",
+      "name": "IF Retry Exhausted"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO ops.dead_letter\n(workflow, node, execution_id, business_key, error_message, payload, attempts)\nVALUES ($1, $2, $3, $4, $5, $6::jsonb, $7);",
+        "options": {
+          "queryReplacement": "={{ [String($json.workflow_name || ''), String($json.failed_node || ''), String($json.execution_id || ''), String($json.business_key || ''), String($json.error_message || ''), JSON.stringify($json.payload || $json), Number($json.attempts || 1)] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1376,
+        -304
+      ],
+      "id": "0930ab14-5481-469f-84de-3ac9c8f38e90",
+      "name": "Store Dead Letter"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Manual Trigger - Test Error Handler": {
+      "main": [
+        [
+          {
+            "node": "Generate Dummy Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error Trigger - Source Workflow Handler": {
+      "main": [
+        [
+          {
+            "node": "Normalize Error Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Dummy Error": {
+      "main": [
+        [
+          {
+            "node": "Normalize Error Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Error Context": {
+      "main": [
+        [
+          {
+            "node": "Send Alert to Ops Telegram",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "IF Retry Exhausted",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Retry Exhausted": {
+      "main": [
+        [
+          {
+            "node": "Store Dead Letter",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "WF5ErrorHandlerOps20261209v1",
+  "meta": {
+    "instanceId": "4d9111225da46ac1835bc481eca1593bdd1361424733bba5830f21e4b70b5566",
+    "templateCredsSetupCompleted": true
+  },
+  "nodeGroups": [],
+  "id": "WF5ErrorHandlerOps20261209",
+  "tags": []
+}

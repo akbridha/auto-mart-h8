@@ -1,0 +1,357 @@
+{
+  "name": "3rd-WF",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        912,
+        368
+      ],
+      "id": "b81764e6-6ab8-4a8a-abdb-157e97b0a740",
+      "name": "Manual Trigger"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c0cb2e84-7cd5-45d1-ac45-8caa72089dbc",
+              "name": "business_key",
+              "value": "={{ .order_id || .merchant_id || .id }}",
+              "type": "string"
+            },
+            {
+              "id": "06a54a8e-0065-4880-86dc-6e1d21b47666",
+              "name": "workflow_name",
+              "value": "={{ .name }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1168,
+        384
+      ],
+      "id": "001f2c56-32cb-4286-9684-a59c7436d7b4",
+      "name": "Set error context"
+    },
+    {
+      "parameters": {
+        "path": "d7c5e19c-9296-421b-a603-39a32919afd1",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        928,
+        128
+      ],
+      "id": "12c7784b-41f3-455d-a48a-63cba33aaf7d",
+      "name": "Terima Pertanyaan",
+      "webhookId": "d7c5e19c-9296-421b-a603-39a32919afd1"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        1216,
+        144
+      ],
+      "id": "951d69e2-da38-4804-8c2c-d85423021949",
+      "name": "Ambil Hari Data Terakhir",
+      "credentials": {
+        "postgres": {
+          "id": "4ZxYH9yzlraeMdmR",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1600,
+        128
+      ],
+      "id": "cfadab27-52dc-4778-89d2-857186339021",
+      "name": "Asisten Merchant"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1504,
+        320
+      ],
+      "id": "5668a7e4-8647-4384-a4d0-6bdd527cbb29",
+      "name": "OpenAI Chat Model"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
+      "typeVersion": 1.4,
+      "position": [
+        1744,
+        352
+      ],
+      "id": "680d710e-b524-4c48-a284-57badd4f9680",
+      "name": "MCP Client Tool"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "b06ad5e3-0e3d-4678-b853-a00f6e9bdd78",
+              "leftValue": "",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1968,
+        128
+      ],
+      "id": "9f576ef8-cac3-437a-a4cf-edd80e630b64",
+      "name": "Lolos Guardrail ?"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        2256,
+        48
+      ],
+      "id": "58eb14a3-dc85-43c8-a989-5fb7e5d24417",
+      "name": "Balas Dijawab"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2080,
+        368
+      ],
+      "id": "c123a3c4-d5a7-43d3-b3c5-1205573585e1",
+      "name": "FallBack : AI Gagal"
+    },
+    {
+      "parameters": {
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        2320,
+        400
+      ],
+      "id": "39d81acb-5c6b-4682-9195-739e97e25bd4",
+      "name": "Buat Tiket CS",
+      "credentials": {
+        "postgres": {
+          "id": "4ZxYH9yzlraeMdmR",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        2512,
+        256
+      ],
+      "id": "52ed5302-1d94-4d63-82a4-25c85bb3fd21",
+      "name": "Balas Eskalasi"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Terima Pertanyaan": {
+      "main": [
+        [
+          {
+            "node": "Ambil Hari Data Terakhir",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ambil Hari Data Terakhir": {
+      "main": [
+        [
+          {
+            "node": "Asisten Merchant",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set error context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Asisten Merchant",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MCP Client Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Asisten Merchant",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Asisten Merchant": {
+      "main": [
+        [
+          {
+            "node": "Lolos Guardrail ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lolos Guardrail ?": {
+      "main": [
+        [
+          {
+            "node": "Balas Dijawab",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Buat Tiket CS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Balas Dijawab": {
+      "main": [
+        []
+      ]
+    },
+    "FallBack : AI Gagal": {
+      "main": [
+        [
+          {
+            "node": "Buat Tiket CS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buat Tiket CS": {
+      "main": [
+        [
+          {
+            "node": "Balas Eskalasi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "xcRL2cvtFVhMGXnS",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "b8538af8-7f08-4f42-8211-f4f1178c6a8c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "4493619e095a7e290741e06f915638ea78c2209e3c651ddab3e8aae4ef3232e6"
+  },
+  "nodeGroups": [],
+  "id": "9Vhbw7AvnbuKMw0X",
+  "tags": []
+}

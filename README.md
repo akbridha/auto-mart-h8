@@ -191,7 +191,7 @@ Sesi pendukung: S01-S05 (W1D1-W1D5).
 
 **2. Foundation · target W2D2**
 
-- [ ] [WF1](guide/wf1-stock-sync-order-intake.md) jalur B: webhook order dengan Header Auth, cek stok, If/Switch, Respond to Webhook (200/409)
+- [x] [WF1](guide/wf1-stock-sync-order-intake.md) jalur B: webhook order dengan Header Auth, cek stok, If/Switch, Respond to Webhook (200/409)
 - [ ] WF1 jalur A: Schedule 15 menit, Retry On Fail, Merge katalog, upsert idempotent; jalur C: digest 07.00 ke grup Tim Ops
 - [ ] [WF4](guide/wf4-compensation-refund.md): voucher otomatis dan refund otomatis di bawah ambang; Payment API dengan header `Idempotency-Key` sejak panggilan pertama ([data-contract.md](data-contract.md) bagian 4)
 - [ ] [WF2](guide/wf2-merchant-data-tools.md): tiga tool read-only. Konsep MCP di S04; parameter tool `$fromAI` dipelajari dari docs [MCP Server Trigger](https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-langchain.mcptrigger/), [node Postgres sebagai tool](https://docs.n8n.io/integrations/builtin/app-nodes/n8n-nodes-base.postgres/), dan [`$fromAI()`](https://docs.n8n.io/build/integrate-ai/ai-examples/use-ai-for-parameters)
