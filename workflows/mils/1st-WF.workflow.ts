@@ -21,7 +21,7 @@ import { workflow, node, links } from '@n8n-as-code/transformer';
 // GagalSinkron0Baris                 stopAndError
 // CatatSyncRun                       postgres                   [creds]
 // TerlaluLambat                      if
-// AlertPerlambatan                   telegram                   [creds]
+// AlertPerlambatan                   telegram
 // HeartbeatUptimeKuma                httpRequest                [onError→regular] [retry]
 // AdaProdukHabisBaru                 if
 // LaporkanProdukHabis                httpRequest                [creds]
@@ -42,7 +42,7 @@ import { workflow, node, links } from '@n8n-as-code/transformer';
 // DigestKosong                       if
 // AlasanBatalTeratas                 mcpClient                  [onError→regular]
 // TambahAlasanKeDigest               code
-// KirimDigestTelegram                telegram                   [creds]
+// KirimDigestTelegram                telegram
 // KirimDigestNotification            httpRequest                [creds]
 // GagalDigestKosong                  stopAndError
 // StickyNoteJalurC                   stickyNote
@@ -101,6 +101,7 @@ import { workflow, node, links } from '@n8n-as-code/transformer';
     name: '1st-WF',
     active: true,
     isArchived: false,
+    projectId: 'Zc4xEaSfA3L973ps',
     settings: {
         executionOrder: 'v1',
         binaryMode: 'separate',
@@ -410,8 +411,7 @@ RETURNING duration_ms, rows_synced, new_stockouts;`,
         type: 'n8n-nodes-base.telegram',
         version: 1.2,
         position: [480, 1280],
-        credentials: { telegramApi: { id: 'bN4tKdWf9JpQsLm2', name: 'H8Mart Telegram Bot' } },
-        notes: 'Dikirim ke grup H8Mart Tim Ops. Hindari karakter _ dan * di teks (lihat guide/telegram-bot.md), jadi Parse Mode HTML dipakai.',
+        notes: 'Dikirim ke grup H8Mart Tim Ops. Pilih credential Telegram API yang tersedia di instance n8n. Hindari karakter _ dan * di teks (lihat guide/telegram-bot.md), jadi Parse Mode HTML dipakai.',
         notesInFlow: true,
     })
     AlertPerlambatan = {
@@ -913,8 +913,7 @@ return [{ json: { tanggal, total_order: totalOrder, batal_gagal: batalGagal, dig
         type: 'n8n-nodes-base.telegram',
         version: 1.2,
         position: [1248, 1632],
-        credentials: { telegramApi: { id: 'bN4tKdWf9JpQsLm2', name: 'H8Mart Telegram Bot' } },
-        notes: 'Dikirim ke grup H8Mart Tim Ops. Parse Mode HTML (bukan Markdown bawaan) supaya karakter seperti order_id tidak membuat Telegram menolak pesan.',
+        notes: 'Dikirim ke grup H8Mart Tim Ops. Pilih credential Telegram API yang tersedia di instance n8n. Parse Mode HTML (bukan Markdown bawaan) supaya karakter seperti order_id tidak membuat Telegram menolak pesan.',
         notesInFlow: true,
     })
     KirimDigestTelegram = {
