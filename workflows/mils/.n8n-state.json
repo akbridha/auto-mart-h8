@@ -1,9 +1,14 @@
 {
   "workflows": {
     "WE9KrGaqNplRo1Fq": {
-      "lastSyncedHash": "0d6d0c9863d693c5cea4431bc88e5410b97c8a61d8f37a6148e0b9c5094eaf4f",
-      "lastSyncedAt": "2026-12-09T09:19:12.485Z",
+      "lastSyncedHash": "42ff0607f72d6651620e3ed9f74334ca13f7c939f7ef1a3f08e7acf483f6617d",
+      "lastSyncedAt": "2026-12-10T06:02:09.592Z",
       "filename": "1st-WF.workflow.ts"
+    },
+    "WeTQ3PLCP7GYxBig": {
+      "lastSyncedHash": "d8e316e9eb5fbcaa00baceee034284b7824bc2bfc53af317aa825d0bd3565486",
+      "lastSyncedAt": "2026-12-09T09:41:23.659Z",
+      "filename": "5th-WF-Error-with-dead-letter_WeTQ3PLC.workflow.ts"
     }
   }
 }

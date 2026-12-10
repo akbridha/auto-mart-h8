@@ -2,63 +2,35 @@ import { workflow, node, links } from '@n8n-as-code/transformer';
 
 // <workflow-map>
 // Workflow : 1st-WF
-// Nodes   : 22  |  Connections: 23
+// Nodes   : 10  |  Connections: 10
 //
 // NODE INDEX
 // ──────────────────────────────────────────────────────────────────
 // Property name                    Node type (short)         Flags
-// SetErrorContext                    set                        [disabled]
-// WebhookOrder1                      webhook                    [disabled]
-// TriggerDailyAt                     scheduleTrigger            [disabled]
-// SelectRowsFromATable               postgres                   [disabled]
-// LoopOverItems                      splitInBatches             [disabled]
-// HttpRequest                        httpRequest                [disabled]
-// InsertRowsInATable                 postgres                   [disabled]
-// HttpRequest1                       httpRequest                [disabled]
-// NormalisasiStok                    code                       [disabled]
-// AdaBarisStok                       if                         [disabled]
-// GabungkanKatalog                   merge                      [disabled]
-// AmbilKatalogProduk                 postgres                   [disabled]
-// GagalSingkron0Baris                stopAndError               [disabled]
-// UpsertStok                         postgres                   [disabled]
-// CatatSyncRun                       postgres                   [disabled]
-// TerlaluLambat                      if                         [disabled]
-// HeartbeatUptimeKuma                httpRequest                [disabled]
-// AlertPerlambatan                   telegram                   [disabled]
-// LaporkanProdukHabis                httpRequest                [disabled]
-// AdaProdukHabisBaru                 if                         [disabled]
-// CodeInJavascript                   code
-// Webhook                            webhook
+// Wf1OrderCreated                    webhook                    [creds]
+// ValidasiOrder                      code
+// EventValid                         if
+// CekStokOrder                       postgres                   [creds]
+// EvaluasiHasilStok                  code
+// RoutingStok                        switch
+// CatatOrder                         postgres                   [creds]
+// Respond200Diterima                 respondToWebhook
+// Respond409StokHabis                respondToWebhook
+// Respond422TidakValid               respondToWebhook
 //
 // ROUTING MAP
 // ──────────────────────────────────────────────────────────────────
-// WebhookOrder1
-//    → SetErrorContext
-// TriggerDailyAt
-//    → SetErrorContext (↩ loop)
-// SelectRowsFromATable
-//    → LoopOverItems
-//      → NormalisasiStok
-//        → AdaBarisStok
-//          → GabungkanKatalog.in(1)
-//            → UpsertStok
-//              → CatatSyncRun
-//                → TerlaluLambat
-//                  → AlertPerlambatan
-//                    → HeartbeatUptimeKuma
-//                      → AdaProdukHabisBaru
-//                        → LaporkanProdukHabis
-//                 .out(1) → HeartbeatUptimeKuma (↩ loop)
-//          → AmbilKatalogProduk
-//            → GabungkanKatalog.in(1) (↩ loop)
-//         .out(1) → GagalSingkron0Baris
-//     .out(1) → HttpRequest
-//        → LoopOverItems (↩ loop)
-//        → InsertRowsInATable
-//          → HttpRequest1
-//            → LoopOverItems (↩ loop)
-// Webhook
-//    → CodeInJavascript
+// Wf1OrderCreated
+//    → ValidasiOrder
+//      → EventValid
+//        → CekStokOrder
+//          → EvaluasiHasilStok
+//            → RoutingStok
+//              → Respond409StokHabis
+//             .out(1) → CatatOrder
+//                → Respond200Diterima
+//             .out(2) → CatatOrder (↩ loop)
+//       .out(1) → Respond422TidakValid
 // </workflow-map>
 
 // =====================================================================
@@ -70,7 +42,6 @@ import { workflow, node, links } from '@n8n-as-code/transformer';
     name: '1st-WF',
     active: true,
     isArchived: false,
-    projectId: 'Zc4xEaSfA3L973ps',
     settings: {
         executionOrder: 'v1',
         binaryMode: 'separate',
@@ -86,406 +57,234 @@ export class _1stWfWorkflow {
     // =====================================================================
 
     @node({
-        id: 'b2bdc43b-c460-42c6-ac40-f68c5aa00c02',
-        name: 'Set error context',
-        type: 'n8n-nodes-base.set',
-        version: 3.5,
-        position: [496, 752],
-        disabled: true,
-    })
-    SetErrorContext = {
-        assignments: {
-            assignments: [
-                {
-                    id: 'd44e9a6c-ef5a-4eb7-a156-1ace4aa8c36f',
-                    name: 'business_key',
-                    value: '={{ .order_id || .merchant_id || .id }}',
-                    type: 'string',
-                },
-                {
-                    id: '4fb6c591-f077-4c9d-93d5-020551b87d7e',
-                    name: 'workflow_name',
-                    value: '={{ .name }}',
-                    type: 'string',
-                },
-            ],
-        },
-        options: {},
-    };
-
-    @node({
-        id: 'cf639299-60ac-443b-9e5a-67554e81e127',
-        webhookId: '53e3e2c2-111e-47f9-8229-789023e79afc',
-        name: 'Webhook order1',
-        type: 'n8n-nodes-base.webhook',
-        version: 2.2,
-        position: [192, 832],
-        disabled: true,
-    })
-    WebhookOrder1 = {
-        path: '53e3e2c2-111e-47f9-8229-789023e79afc',
-        options: {},
-    };
-
-    @node({
-        id: 'f143b605-7969-4a53-a0ae-917253c9eb4d',
-        name: 'trigger daily at ',
-        type: 'n8n-nodes-base.scheduleTrigger',
-        version: 1.4,
-        position: [0, 512],
-        disabled: true,
-    })
-    TriggerDailyAt = {
-        rule: {
-            interval: [{}],
-        },
-    };
-
-    @node({
-        id: '2e8728a5-62e6-4822-b070-85edc289d2ba',
-        name: 'Select rows from a table',
-        type: 'n8n-nodes-base.postgres',
-        version: 2.7,
-        position: [304, 496],
-        disabled: true,
-    })
-    SelectRowsFromATable = {
-        operation: 'select',
-        schema: {
-            __rl: true,
-            mode: 'list',
-            value: 'public',
-        },
-        table: {
-            __rl: true,
-            mode: 'list',
-            value: '',
-        },
-    };
-
-    @node({
-        id: '1bc353fa-bf7e-49e0-8d71-eea70145b8b5',
-        name: 'Loop Over Items',
-        type: 'n8n-nodes-base.splitInBatches',
-        version: 3,
-        position: [656, 400],
-        disabled: true,
-    })
-    LoopOverItems = {
-        options: {},
-    };
-
-    @node({
-        id: '5ab599eb-7b8d-41c1-8884-a90239ce3faf',
-        name: 'HTTP Request',
-        type: 'n8n-nodes-base.httpRequest',
-        version: 4.5,
-        position: [992, 528],
-        disabled: true,
-    })
-    HttpRequest = {
-        options: {},
-    };
-
-    @node({
-        id: '06c8b4b4-54ff-469d-94b2-97dd3ef54709',
-        name: 'Insert rows in a table',
-        type: 'n8n-nodes-base.postgres',
-        version: 2.7,
-        position: [1232, 592],
-        disabled: true,
-    })
-    InsertRowsInATable = {
-        schema: {
-            __rl: true,
-            mode: 'list',
-            value: 'public',
-        },
-        table: {
-            __rl: true,
-            mode: 'list',
-            value: '',
-        },
-    };
-
-    @node({
-        id: 'b13260f0-c757-4c44-8170-b7a6da2be6e6',
-        name: 'HTTP Request1',
-        type: 'n8n-nodes-base.httpRequest',
-        version: 4.5,
-        position: [1408, 784],
-        disabled: true,
-    })
-    HttpRequest1 = {
-        options: {},
-    };
-
-    @node({
-        id: 'c7fead48-8940-4cb8-8b7c-4824c2860678',
-        name: 'normalisasi stok',
-        type: 'n8n-nodes-base.code',
-        version: 2,
-        position: [832, 1024],
-        disabled: true,
-    })
-    NormalisasiStok = {
-        jsCode: `// Loop over input items and add a new field called 'myNewField' to the JSON of each one
-for (const item of $input.all()) {
-  item.json.myNewField = 1;
-}
-
-return $input.all();`,
-    };
-
-    @node({
-        id: '0a26b5bf-ce3c-4017-9f97-7ee8da0105bd',
-        name: 'Ada Baris Stok?',
-        type: 'n8n-nodes-base.if',
-        version: 2.4,
-        position: [1024, 1216],
-        disabled: true,
-    })
-    AdaBarisStok = {
-        conditions: {
-            options: {
-                caseSensitive: true,
-                leftValue: '',
-                typeValidation: 'strict',
-                version: 4,
-            },
-            conditions: [
-                {
-                    id: '92ee8e68-3d3c-49ee-9b3d-85027f447bd5',
-                    leftValue: '',
-                    rightValue: '',
-                    operator: {
-                        type: 'string',
-                        operation: 'equals',
-                        name: 'filter.operator.equals',
-                    },
-                },
-            ],
-            combinator: 'and',
-        },
-        options: {},
-    };
-
-    @node({
-        id: '16fd2381-d672-42f8-96eb-1547adb28bee',
-        name: 'Gabungkan Katalog',
-        type: 'n8n-nodes-base.merge',
-        version: 3.2,
-        position: [1472, 1280],
-        disabled: true,
-    })
-    GabungkanKatalog = {
-        mode: 'combine',
-        options: {},
-    };
-
-    @node({
-        id: '34cc4441-27ac-4724-b990-6605ab8382d7',
-        name: 'Ambil katalog Produk',
-        type: 'n8n-nodes-base.postgres',
-        version: 2.7,
-        position: [1296, 1008],
-        disabled: true,
-    })
-    AmbilKatalogProduk = {
-        operation: 'select',
-        schema: {
-            __rl: true,
-            mode: 'list',
-            value: 'public',
-        },
-        table: {
-            __rl: true,
-            mode: 'list',
-            value: '',
-        },
-    };
-
-    @node({
-        id: '39e56c50-b695-4d13-977d-5accf1c2e4d5',
-        name: 'Gagal : singkron 0 baris',
-        type: 'n8n-nodes-base.stopAndError',
-        version: 1,
-        position: [608, 1168],
-        disabled: true,
-    })
-    GagalSingkron0Baris = {};
-
-    @node({
-        id: '290bb3c0-83d2-4f49-8c53-a84fbee9bc28',
-        name: 'Upsert Stok',
-        type: 'n8n-nodes-base.postgres',
-        version: 2.7,
-        position: [1824, 1408],
-        disabled: true,
-    })
-    UpsertStok = {
-        operation: 'upsert',
-        schema: {
-            __rl: true,
-            mode: 'list',
-            value: 'public',
-        },
-        table: {
-            __rl: true,
-            mode: 'list',
-            value: '',
-        },
-    };
-
-    @node({
-        id: '6283dd18-bb1e-44c2-9be3-f469d2ba573d',
-        name: 'Catat Sync Run',
-        type: 'n8n-nodes-base.postgres',
-        version: 2.7,
-        position: [528, 1648],
-        disabled: true,
-    })
-    CatatSyncRun = {
-        operation: 'upsert',
-        schema: {
-            __rl: true,
-            mode: 'list',
-            value: 'public',
-        },
-        table: {
-            __rl: true,
-            mode: 'list',
-            value: '',
-        },
-    };
-
-    @node({
-        id: 'ed896707-445f-4004-aa18-c40a738a671e',
-        name: 'Terlalu Lambat?',
-        type: 'n8n-nodes-base.if',
-        version: 2.4,
-        position: [832, 1680],
-        disabled: true,
-    })
-    TerlaluLambat = {
-        conditions: {
-            options: {
-                caseSensitive: true,
-                leftValue: '',
-                typeValidation: 'strict',
-                version: 4,
-            },
-            conditions: [
-                {
-                    id: '92ee8e68-3d3c-49ee-9b3d-85027f447bd5',
-                    leftValue: '',
-                    rightValue: '',
-                    operator: {
-                        type: 'string',
-                        operation: 'equals',
-                        name: 'filter.operator.equals',
-                    },
-                },
-            ],
-            combinator: 'and',
-        },
-        options: {},
-    };
-
-    @node({
-        id: '6f2d173a-d2f3-433d-bfe0-4750aea4ae98',
-        name: 'Heartbeat Uptime Kuma',
-        type: 'n8n-nodes-base.httpRequest',
-        version: 4.5,
-        position: [1392, 1840],
-        disabled: true,
-    })
-    HeartbeatUptimeKuma = {
-        options: {},
-    };
-
-    @node({
-        id: '94e60fe0-086d-4ce1-89da-a0c810833e51',
-        webhookId: 'e4dc2d8a-9cb2-4a63-8844-a0420d77f50e',
-        name: 'Alert Perlambatan',
-        type: 'n8n-nodes-base.telegram',
-        version: 1.2,
-        position: [1120, 1616],
-        disabled: true,
-    })
-    AlertPerlambatan = {
-        additionalFields: {},
-    };
-
-    @node({
-        id: 'c8f86b71-fc78-4540-b837-e46115c22b19',
-        name: 'Laporkan Produk habis',
-        type: 'n8n-nodes-base.httpRequest',
-        version: 4.5,
-        position: [1920, 1696],
-        disabled: true,
-    })
-    LaporkanProdukHabis = {
-        options: {},
-    };
-
-    @node({
-        id: '541810d8-5f86-41e5-8dc6-424a4a232fb4',
-        name: 'Ada Produk Habis Baru?',
-        type: 'n8n-nodes-base.if',
-        version: 2.4,
-        position: [1600, 1840],
-        disabled: true,
-    })
-    AdaProdukHabisBaru = {
-        conditions: {
-            options: {
-                caseSensitive: true,
-                leftValue: '',
-                typeValidation: 'strict',
-                version: 4,
-            },
-            conditions: [
-                {
-                    id: 'bab47475-f67a-4144-9623-dbb96518e9e0',
-                    leftValue: '',
-                    rightValue: '',
-                    operator: {
-                        type: 'string',
-                        operation: 'equals',
-                        name: 'filter.operator.equals',
-                    },
-                },
-            ],
-            combinator: 'and',
-        },
-        options: {},
-    };
-
-    @node({
-        id: '2d9d1474-8d0b-436e-ace6-7607b3683b58',
-        name: 'Code in JavaScript',
-        type: 'n8n-nodes-base.code',
-        version: 2,
-        position: [384, 0],
-    })
-    CodeInJavascript = {
-        jsCode: `const business_key = 'HM-SP-001';
-throw new Error(\`[business_key=\${business_key}] Simulasi Error Uji WF5\`);`,
-    };
-
-    @node({
         id: 'f759fc06-4448-4f90-966e-2ddb5806d27b',
         webhookId: '8231a68d-6f19-4ebf-aca8-9220e238711d',
-        name: 'Webhook',
+        name: 'WF1 Order Created',
         type: 'n8n-nodes-base.webhook',
-        version: 2.2,
-        position: [128, 32],
+        version: 2.1,
+        position: [0, 300],
+        credentials: { httpHeaderAuth: { id: 'GuNirTSDFwBpyVJ5', name: 'WF1 Header Auth' } },
     })
-    Webhook = {
+    Wf1OrderCreated = {
         httpMethod: 'POST',
-        path: '/webhook/order-created',
+        path: 'order-created',
+        authentication: 'headerAuth',
+        responseMode: 'responseNode',
         options: {},
+    };
+
+    @node({
+        id: 'wf1-validate-order',
+        name: 'Validasi Order',
+        type: 'n8n-nodes-base.code',
+        version: 2,
+        position: [240, 300],
+    })
+    ValidasiOrder = {
+        jsCode: `const body = $json.body ?? $json;
+const headers = $json.headers ?? {};
+const token = headers['x-h8mart-token'] ?? headers['X-H8Mart-Token'];
+if (token !== 'h8mart-webhook-lab') throw new Error('Header Auth tidak valid');
+const valid = body.event === 'order.created' && typeof body.order_id === 'string' && typeof body.customer_id === 'string' && typeof body.merchant_id === 'string' && Array.isArray(body.items) && body.items.length > 0 && body.items.every(i => typeof i.sku === 'string' && Number.isInteger(i.qty) && i.qty > 0);
+return [{ json: { ...body, _valid: valid } }];`,
+    };
+
+    @node({
+        id: 'wf1-valid-if',
+        name: 'Event Valid?',
+        type: 'n8n-nodes-base.if',
+        version: 2.3,
+        position: [480, 300],
+    })
+    EventValid = {
+        conditions: {
+            options: {
+                caseSensitive: true,
+                leftValue: '',
+                typeValidation: 'strict',
+                version: 2,
+            },
+            conditions: [
+                {
+                    leftValue: '={{ $json._valid }}',
+                    rightValue: true,
+                    operator: {
+                        type: 'boolean',
+                        operation: 'true',
+                    },
+                },
+            ],
+            combinator: 'and',
+        },
+        options: {},
+    };
+
+    @node({
+        id: 'wf1-check-stock',
+        name: 'Cek Stok Order',
+        type: 'n8n-nodes-base.postgres',
+        version: 2.7,
+        position: [720, 220],
+        credentials: { postgres: { id: 'zthIHfpbd8DcVtTF', name: 'H8Mart ops_writer' } },
+    })
+    CekStokOrder = {
+        operation: 'executeQuery',
+        query: "WITH requested AS (SELECT * FROM jsonb_to_recordset('{{ JSON.stringify($json.items).replace(/'/g, \"''\") }}'::jsonb) AS i(sku text, qty integer)), stock AS (SELECT r.sku, r.qty AS diminta, COALESCE(ms.qty, 0) AS tersedia FROM requested r LEFT JOIN core.products p ON p.sku = r.sku LEFT JOIN core.merchant_stock ms ON ms.product_id = p.product_id AND ms.merchant_id = '{{ $json.merchant_id }}') SELECT '{{ $json.order_id }}' AS order_id, '{{ $json.customer_id }}' AS customer_id, '{{ $json.merchant_id }}' AS merchant_id, '{{ $json.total_amount }}' AS total_amount, '{{ $json.customer_note || '' }}' AS customer_note, json_agg(stock) AS stock FROM stock;",
+    };
+
+    @node({
+        id: 'wf1-stock-result',
+        name: 'Evaluasi Hasil Stok',
+        type: 'n8n-nodes-base.code',
+        version: 2,
+        position: [900, 220],
+    })
+    EvaluasiHasilStok = {
+        jsCode: `const stock = $json.stock || [];
+const insufficient = stock.filter(i => Number(i.tersedia) < Number(i.diminta));
+const thin = stock.some(i => Number(i.tersedia) >= Number(i.diminta) && Number(i.tersedia) - Number(i.diminta) <= 2);
+return [{ json: { ...$json, stock, insufficient, stockStatus: insufficient.length ? 'habis' : (thin ? 'tipis' : 'cukup') } }];`,
+    };
+
+    @node({
+        id: 'wf1-stock-switch',
+        name: 'Routing Stok',
+        type: 'n8n-nodes-base.switch',
+        version: 3.2,
+        position: [960, 220],
+    })
+    RoutingStok = {
+        mode: 'rules',
+        rules: {
+            values: [
+                {
+                    conditions: {
+                        options: {
+                            caseSensitive: true,
+                            typeValidation: 'strict',
+                            version: 2,
+                        },
+                        conditions: [
+                            {
+                                leftValue: '={{ $json.stockStatus }}',
+                                rightValue: 'habis',
+                                operator: {
+                                    type: 'string',
+                                    operation: 'equals',
+                                },
+                            },
+                        ],
+                        combinator: 'and',
+                    },
+                    renameOutput: true,
+                    outputKey: 'stok habis',
+                },
+                {
+                    conditions: {
+                        options: {
+                            caseSensitive: true,
+                            typeValidation: 'strict',
+                            version: 2,
+                        },
+                        conditions: [
+                            {
+                                leftValue: '={{ $json.stockStatus }}',
+                                rightValue: 'tipis',
+                                operator: {
+                                    type: 'string',
+                                    operation: 'equals',
+                                },
+                            },
+                        ],
+                        combinator: 'and',
+                    },
+                    renameOutput: true,
+                    outputKey: 'stok tipis',
+                },
+                {
+                    conditions: {
+                        options: {
+                            caseSensitive: true,
+                            typeValidation: 'strict',
+                            version: 2,
+                        },
+                        conditions: [
+                            {
+                                leftValue: '={{ $json.stockStatus }}',
+                                rightValue: 'cukup',
+                                operator: {
+                                    type: 'string',
+                                    operation: 'equals',
+                                },
+                            },
+                        ],
+                        combinator: 'and',
+                    },
+                    renameOutput: true,
+                    outputKey: 'stok cukup',
+                },
+            ],
+        },
+        options: {},
+    };
+
+    @node({
+        id: 'wf1-insert-order',
+        name: 'Catat Order',
+        type: 'n8n-nodes-base.postgres',
+        version: 2.7,
+        position: [1200, 120],
+        credentials: { postgres: { id: 'zthIHfpbd8DcVtTF', name: 'H8Mart ops_writer' } },
+    })
+    CatatOrder = {
+        operation: 'executeQuery',
+        query: "INSERT INTO core.orders (order_id, customer_id, merchant_id, zone, order_date, created_at, status, total_amount, payment_status, customer_note) SELECT '{{ $json.order_id }}', '{{ $json.customer_id }}', '{{ $json.merchant_id }}', c.zone, CURRENT_DATE, now(), 'active', {{ $json.total_amount }}, 'captured', '{{ $json.customer_note || '' }}' FROM core.customers c WHERE c.customer_id = '{{ $json.customer_id }}' ON CONFLICT (order_id) DO NOTHING;",
+    };
+
+    @node({
+        id: 'wf1-response-ok',
+        name: 'Respond 200 Diterima',
+        type: 'n8n-nodes-base.respondToWebhook',
+        version: 1.5,
+        position: [1440, 120],
+    })
+    Respond200Diterima = {
+        respondWith: 'json',
+        responseBody:
+            "={{ { status: 'diterima', order_id: $json.order_id, ...( $json.stockStatus === 'tipis' ? { peringatan: 'stok_tipis' } : {} ) } }}",
+        options: {
+            responseCode: 200,
+        },
+    };
+
+    @node({
+        id: 'wf1-response-conflict',
+        name: 'Respond 409 Stok Habis',
+        type: 'n8n-nodes-base.respondToWebhook',
+        version: 1.5,
+        position: [1200, 320],
+    })
+    Respond409StokHabis = {
+        respondWith: 'json',
+        responseBody: "={{ { status: 'ditolak', alasan: 'stok_habis', item: $json.insufficient } }}",
+        options: {
+            responseCode: 409,
+        },
+    };
+
+    @node({
+        id: 'wf1-response-invalid',
+        name: 'Respond 422 Tidak Valid',
+        type: 'n8n-nodes-base.respondToWebhook',
+        version: 1.5,
+        position: [720, 460],
+    })
+    Respond422TidakValid = {
+        respondWith: 'json',
+        responseBody: "={{ { status: 'ditolak', alasan: 'payload_tidak_valid' } }}",
+        options: {
+            responseCode: 422,
+        },
     };
 
     // =====================================================================
@@ -494,28 +293,15 @@ throw new Error(\`[business_key=\${business_key}] Simulasi Error Uji WF5\`);`,
 
     @links()
     defineRouting() {
-        this.TriggerDailyAt.out(0).to(this.SetErrorContext.in(0));
-        this.WebhookOrder1.out(0).to(this.SetErrorContext.in(0));
-        this.SelectRowsFromATable.out(0).to(this.LoopOverItems.in(0));
-        this.LoopOverItems.out(0).to(this.NormalisasiStok.in(0));
-        this.LoopOverItems.out(1).to(this.HttpRequest.in(0));
-        this.HttpRequest.out(0).to(this.LoopOverItems.in(0));
-        this.HttpRequest.out(0).to(this.InsertRowsInATable.in(0));
-        this.InsertRowsInATable.out(0).to(this.HttpRequest1.in(0));
-        this.HttpRequest1.out(0).to(this.LoopOverItems.in(0));
-        this.NormalisasiStok.out(0).to(this.AdaBarisStok.in(0));
-        this.AdaBarisStok.out(0).to(this.GabungkanKatalog.in(1));
-        this.AdaBarisStok.out(0).to(this.AmbilKatalogProduk.in(0));
-        this.AdaBarisStok.out(1).to(this.GagalSingkron0Baris.in(0));
-        this.AmbilKatalogProduk.out(0).to(this.GabungkanKatalog.in(1));
-        this.GabungkanKatalog.out(0).to(this.UpsertStok.in(0));
-        this.UpsertStok.out(0).to(this.CatatSyncRun.in(0));
-        this.CatatSyncRun.out(0).to(this.TerlaluLambat.in(0));
-        this.TerlaluLambat.out(0).to(this.AlertPerlambatan.in(0));
-        this.TerlaluLambat.out(1).to(this.HeartbeatUptimeKuma.in(0));
-        this.AlertPerlambatan.out(0).to(this.HeartbeatUptimeKuma.in(0));
-        this.HeartbeatUptimeKuma.out(0).to(this.AdaProdukHabisBaru.in(0));
-        this.AdaProdukHabisBaru.out(0).to(this.LaporkanProdukHabis.in(0));
-        this.Webhook.out(0).to(this.CodeInJavascript.in(0));
+        this.Wf1OrderCreated.out(0).to(this.ValidasiOrder.in(0));
+        this.ValidasiOrder.out(0).to(this.EventValid.in(0));
+        this.EventValid.out(0).to(this.CekStokOrder.in(0));
+        this.EventValid.out(1).to(this.Respond422TidakValid.in(0));
+        this.CekStokOrder.out(0).to(this.EvaluasiHasilStok.in(0));
+        this.EvaluasiHasilStok.out(0).to(this.RoutingStok.in(0));
+        this.RoutingStok.out(0).to(this.Respond409StokHabis.in(0));
+        this.RoutingStok.out(1).to(this.CatatOrder.in(0));
+        this.RoutingStok.out(2).to(this.CatatOrder.in(0));
+        this.CatatOrder.out(0).to(this.Respond200Diterima.in(0));
     }
 }
