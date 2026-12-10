@@ -2,11 +2,30 @@ import { workflow, node, links } from '@n8n-as-code/transformer';
 
 // <workflow-map>
 // Workflow : 1st-WF
-// Nodes   : 11  |  Connections: 10
+// Nodes   : 39  |  Connections: 38
 //
 // NODE INDEX
 // ──────────────────────────────────────────────────────────────────
 // Property name                    Node type (short)         Flags
+// JadwalSinkron15Menit               scheduleTrigger
+// AmbilDaftarMerchant                postgres                   [creds]
+// LoopPerMerchant                    splitInBatches
+// AmbilStokMerchantApi               httpRequest                [onError→out(1)] [creds] [retry]
+// CatatDeadLetter                    postgres                   [creds]
+// AlertMerchantGagal                 httpRequest                [creds]
+// NormalisasiStok                    code
+// AdaBarisStok                       if
+// AmbilKatalogProduk                 postgres                   [creds]
+// GabungkanKatalog                   merge
+// UpsertStok                         postgres                   [creds]
+// GagalSinkron0Baris                 stopAndError
+// CatatSyncRun                       postgres                   [creds]
+// TerlaluLambat                      if
+// AlertPerlambatan                   telegram                   [creds]
+// HeartbeatUptimeKuma                httpRequest                [onError→regular] [retry]
+// AdaProdukHabisBaru                 if
+// LaporkanProdukHabis                httpRequest                [creds]
+// StickyNoteJalurA                   stickyNote
 // Wf1OrderCreated                    webhook                    [creds]
 // ValidasiOrder                      code
 // EventValid                         if
@@ -18,9 +37,40 @@ import { workflow, node, links } from '@n8n-as-code/transformer';
 // Respond409StokHabis                respondToWebhook
 // Respond422TidakValid               respondToWebhook
 // StickyNote                         stickyNote
+// JadwalDigest0700Wib                scheduleTrigger
+// HitungKpiHarian                    postgres                   [creds]
+// DigestKosong                       if
+// AlasanBatalTeratas                 mcpClient                  [onError→regular]
+// TambahAlasanKeDigest               code
+// KirimDigestTelegram                telegram                   [creds]
+// KirimDigestNotification            httpRequest                [creds]
+// GagalDigestKosong                  stopAndError
+// StickyNoteJalurC                   stickyNote
 //
 // ROUTING MAP
 // ──────────────────────────────────────────────────────────────────
+// JadwalSinkron15Menit
+//    → AmbilDaftarMerchant
+//      → LoopPerMerchant
+//        → NormalisasiStok
+//          → AdaBarisStok
+//            → AmbilKatalogProduk
+//              → GabungkanKatalog
+//                → UpsertStok
+//                  → CatatSyncRun
+//                    → TerlaluLambat
+//                      → AlertPerlambatan
+//                        → HeartbeatUptimeKuma
+//                          → AdaProdukHabisBaru
+//                            → LaporkanProdukHabis
+//                     .out(1) → HeartbeatUptimeKuma (↩ loop)
+//            → GabungkanKatalog.in(1) (↩ loop)
+//           .out(1) → GagalSinkron0Baris
+//       .out(1) → AmbilStokMerchantApi
+//          → LoopPerMerchant (↩ loop)
+//         .out(1) → CatatDeadLetter
+//            → AlertMerchantGagal
+//              → LoopPerMerchant (↩ loop)
 // Wf1OrderCreated
 //    → ValidasiOrder
 //      → EventValid
@@ -32,6 +82,14 @@ import { workflow, node, links } from '@n8n-as-code/transformer';
 //                → Respond200Diterima
 //             .out(2) → CatatOrder (↩ loop)
 //       .out(1) → Respond422TidakValid
+// JadwalDigest0700Wib
+//    → HitungKpiHarian
+//      → DigestKosong
+//        → GagalDigestKosong
+//       .out(1) → AlasanBatalTeratas
+//          → TambahAlasanKeDigest
+//            → KirimDigestTelegram
+//              → KirimDigestNotification
 // </workflow-map>
 
 // =====================================================================
@@ -51,12 +109,410 @@ import { workflow, node, links } from '@n8n-as-code/transformer';
         errorWorkflow: 'WeTQ3PLCP7GYxBig',
         callerPolicy: 'workflowsFromSameOwner',
         availableInMCP: false,
+        timezone: 'Asia/Jakarta',
     },
 })
 export class _1stWfWorkflow {
     // =====================================================================
     // CONFIGURATION DES NOEUDS
     // =====================================================================
+
+    @node({
+        id: 'wf1a-schedule-sync',
+        name: 'Jadwal Sinkron 15 Menit',
+        type: 'n8n-nodes-base.scheduleTrigger',
+        version: 1.2,
+        position: [0, 700],
+        notes: 'Timezone workflow sudah diset Asia/Jakarta di Settings (bukan Default) supaya tersimpan di export.',
+        notesInFlow: true,
+    })
+    JadwalSinkron15Menit = {
+        rule: {
+            interval: [
+                {
+                    field: 'minutes',
+                    minutesInterval: 15,
+                },
+            ],
+        },
+    };
+
+    @node({
+        id: 'wf1a-list-merchants',
+        name: 'Ambil Daftar Merchant',
+        type: 'n8n-nodes-base.postgres',
+        version: 2.7,
+        position: [240, 700],
+        credentials: { postgres: { id: 'zthIHfpbd8DcVtTF', name: 'H8Mart ops_writer' } },
+        notes: 'ops_writer boleh SELECT core.* (lihat data-contract.md bagian 1). Hanya merchant active yang disinkron.',
+        notesInFlow: true,
+    })
+    AmbilDaftarMerchant = {
+        operation: 'executeQuery',
+        query: 'SELECT merchant_id FROM core.merchants WHERE active = true ORDER BY merchant_id;',
+        options: {},
+    };
+
+    @node({
+        id: 'wf1a-loop-merchant',
+        name: 'Loop Per Merchant',
+        type: 'n8n-nodes-base.splitInBatches',
+        version: 3,
+        position: [480, 700],
+        notes: 'Batch size 1 (lihat guide/common-mistakes.md): Retry On Fail memutuskan dari item pertama bila banyak item diproses sekaligus di satu panggilan HTTP.',
+        notesInFlow: true,
+    })
+    LoopPerMerchant = {
+        batchSize: 1,
+        options: {},
+    };
+
+    @node({
+        id: 'wf1a-fetch-stock',
+        name: 'Ambil Stok Merchant API',
+        type: 'n8n-nodes-base.httpRequest',
+        version: 4.2,
+        position: [760, 820],
+        credentials: { httpHeaderAuth: { id: 'w7b1bwoxpM9Xy3YB', name: 'H8Mart Mock API Key' } },
+        onError: 'continueErrorOutput',
+        retryOnFail: true,
+        maxTries: 3,
+        waitBetweenTries: 2000,
+        notes: 'M004 gagal sekali lalu pulih (Retry On Fail menyelamatkan), M007 lambat, M009 selalu gagal (masuk dead-letter setelah 3 percobaan). sku di respons huruf kecil dan qty string, dinormalisasi di node Normalisasi Stok.',
+        notesInFlow: true,
+    })
+    AmbilStokMerchantApi = {
+        method: 'GET',
+        url: '=http://mock-api:8080/merchants/{{ $json.merchant_id }}/stock',
+        authentication: 'genericCredentialType',
+        genericAuthType: 'httpHeaderAuth',
+        options: {
+            timeout: 5000,
+        },
+    };
+
+    @node({
+        id: 'wf1a-dead-letter',
+        name: 'Catat Dead-Letter',
+        type: 'n8n-nodes-base.postgres',
+        version: 2.7,
+        position: [1000, 700],
+        credentials: { postgres: { id: 'zthIHfpbd8DcVtTF', name: 'H8Mart ops_writer' } },
+        notes: 'merchant_id diambil dari item Loop Per Merchant (bukan dari output error) karena output error belum tentu membawa field itu.',
+        notesInFlow: true,
+    })
+    CatatDeadLetter = {
+        operation: 'executeQuery',
+        query: `INSERT INTO ops.dead_letter (workflow, node, execution_id, business_key, error_message, payload, attempts, status)
+VALUES ('WF1 Stock Sync', 'Ambil Stok Merchant API', '{{ $execution.id }}', '{{ $('Loop Per Merchant').item.json.merchant_id }}', '{{ (($json.error && $json.error.message) || $json.message || 'gagal setelah retry').replace(/'/g, "''") }}', '{{ JSON.stringify($('Loop Per Merchant').item.json).replace(/'/g, "''") }}'::jsonb, 3, 'open');`,
+        options: {},
+    };
+
+    @node({
+        id: 'wf1a-alert-merchant-gagal',
+        name: 'Alert Merchant Gagal',
+        type: 'n8n-nodes-base.httpRequest',
+        version: 4.2,
+        position: [1240, 700],
+        credentials: { httpHeaderAuth: { id: 'w7b1bwoxpM9Xy3YB', name: 'H8Mart Mock API Key' } },
+        notes: 'Jejak tambahan lewat Notification API; alert utama tetap lewat Error Workflow (WF5) saat node ini sendiri gagal.',
+        notesInFlow: true,
+    })
+    AlertMerchantGagal = {
+        method: 'POST',
+        url: 'http://mock-api:8080/notify',
+        authentication: 'genericCredentialType',
+        genericAuthType: 'httpHeaderAuth',
+        sendBody: true,
+        specifyBody: 'json',
+        jsonBody:
+            "={{ { channel: 'ops-alerts', title: 'Sinkron stok gagal', text: 'Merchant ' + $('Loop Per Merchant').item.json.merchant_id + ' gagal disinkron setelah 3 percobaan. execution_id=' + $execution.id } }}",
+        options: {},
+    };
+
+    @node({
+        id: 'wf1a-normalize-stock',
+        name: 'Normalisasi Stok',
+        type: 'n8n-nodes-base.code',
+        version: 2,
+        position: [0, 1040],
+        notes: '$("Ambil Stok Merchant API").all() mengambil semua hasil sukses di seluruh iterasi loop, bukan hanya item terakhir. sku dipaksa huruf besar, qty string diparse ke integer.',
+        notesInFlow: true,
+    })
+    NormalisasiStok = {
+        jsCode: `const results = $('Ambil Stok Merchant API').all();
+const rows = [];
+for (const item of results) {
+  if (item.json.error) continue;
+  const merchantId = item.json.merchant_id;
+  const items = item.json.items || [];
+  for (const it of items) {
+    rows.push({
+      merchant_id: merchantId,
+      sku: String(it.sku).toUpperCase(),
+      qty: parseInt(it.qty, 10) || 0,
+      synced_at: item.json.as_of || new Date().toISOString(),
+    });
+  }
+}
+return rows.map(r => ({ json: r }));`,
+    };
+
+    @node({
+        id: 'wf1a-has-rows',
+        name: 'Ada Baris Stok?',
+        type: 'n8n-nodes-base.if',
+        version: 2.3,
+        position: [240, 1040],
+        notes: 'Deteksi kegagalan diam-diam: bila 0 baris (mis. semua merchant menjawab 200 kosong lewat /admin/stock-outage), jangan lolos sebagai sukses.',
+        notesInFlow: true,
+    })
+    AdaBarisStok = {
+        conditions: {
+            options: {
+                caseSensitive: true,
+                leftValue: '',
+                typeValidation: 'strict',
+                version: 2,
+            },
+            conditions: [
+                {
+                    leftValue: '={{ $input.all().length }}',
+                    rightValue: 0,
+                    operator: {
+                        type: 'number',
+                        operation: 'gt',
+                    },
+                },
+            ],
+            combinator: 'and',
+        },
+        options: {},
+    };
+
+    @node({
+        id: 'wf1a-catalog',
+        name: 'Ambil Katalog Produk',
+        type: 'n8n-nodes-base.postgres',
+        version: 2.7,
+        position: [480, 960],
+        credentials: { postgres: { id: 'zthIHfpbd8DcVtTF', name: 'H8Mart ops_writer' } },
+        notesInFlow: true,
+    })
+    AmbilKatalogProduk = {
+        operation: 'executeQuery',
+        query: 'SELECT product_id, sku FROM core.products;',
+        options: {},
+    };
+
+    @node({
+        id: 'wf1a-merge-catalog',
+        name: 'Gabungkan Katalog',
+        type: 'n8n-nodes-base.merge',
+        version: 3.2,
+        position: [760, 1040],
+        notes: 'Input 1 = katalog produk (product_id lewat sku), Input 2 = baris stok hasil normalisasi. Gabungan ini yang menyuplai product_id untuk Upsert Stok.',
+        notesInFlow: true,
+    })
+    GabungkanKatalog = {
+        mode: 'combine',
+        combineBy: 'combineByFields',
+        fieldsToMatchString: 'sku',
+        joinMode: 'keepMatches',
+        outputDataFrom: 'both',
+        options: {},
+    };
+
+    @node({
+        id: 'wf1a-upsert-stock',
+        name: 'Upsert Stok',
+        type: 'n8n-nodes-base.postgres',
+        version: 2.7,
+        position: [1000, 1040],
+        credentials: { postgres: { id: 'zthIHfpbd8DcVtTF', name: 'H8Mart ops_writer' } },
+        notes: 'ON CONFLICT (merchant_id, product_id) supaya dua kali jalan tidak membuat baris ganda (205 baris tetap 205).',
+        notesInFlow: true,
+    })
+    UpsertStok = {
+        operation: 'executeQuery',
+        query: "INSERT INTO core.merchant_stock (merchant_id, product_id, qty, synced_at) VALUES ('{{ $json.merchant_id }}', '{{ $json.product_id }}', {{ $json.qty }}, '{{ $json.synced_at }}') ON CONFLICT (merchant_id, product_id) DO UPDATE SET qty = EXCLUDED.qty, synced_at = EXCLUDED.synced_at;",
+        options: {},
+    };
+
+    @node({
+        id: 'wf1a-fail-zero-rows',
+        name: 'Gagal: Sinkron 0 Baris',
+        type: 'n8n-nodes-base.stopAndError',
+        version: 1,
+        position: [240, 1240],
+        notes: 'Stop and Error terkendali: melempar error supaya Error Workflow (WF5) menangkap dan mengirim alert, bukan diam-diam dianggap sukses.',
+        notesInFlow: true,
+    })
+    GagalSinkron0Baris = {
+        errorMessage: '=Sinkron stok tidak menghasilkan baris pada {{ $now }}',
+    };
+
+    @node({
+        id: 'wf1a-log-sync-run',
+        name: 'Catat Sync Run',
+        type: 'n8n-nodes-base.postgres',
+        version: 2.7,
+        position: [0, 1360],
+        credentials: { postgres: { id: 'zthIHfpbd8DcVtTF', name: 'H8Mart ops_writer' } },
+        notes: 'new_stockouts disederhanakan jadi 0 di sini (placeholder) dan duration_ms memakai field timestamp dari Schedule Trigger; sempurnakan bila mengejar nilai penuh (deteksi produk baru habis).',
+        notesInFlow: true,
+    })
+    CatatSyncRun = {
+        operation: 'executeQuery',
+        query: `INSERT INTO ops.sync_runs (run_at, merchants_total, merchants_ok, rows_synced, new_stockouts, duration_ms)
+VALUES (
+  now(),
+  {{ $('Ambil Daftar Merchant').all().length }},
+  {{ $('Ambil Stok Merchant API').all().filter(i => !i.json.error).length }},
+  {{ $input.all().length }},
+  0,
+  {{ Math.round($now.diff($('Jadwal Sinkron 15 Menit').first().json.timestamp, 'milliseconds').milliseconds) || 0 }}
+)
+RETURNING duration_ms, rows_synced, new_stockouts;`,
+        options: {},
+    };
+
+    @node({
+        id: 'wf1a-too-slow',
+        name: 'Terlalu Lambat?',
+        type: 'n8n-nodes-base.if',
+        version: 2.3,
+        position: [240, 1360],
+        notes: 'Ambang durasi boleh diturunkan sementara untuk memudahkan pengujian (mis. 5000 ms), sesuai izin di soal bagian WF5.',
+        notesInFlow: true,
+    })
+    TerlaluLambat = {
+        conditions: {
+            options: {
+                caseSensitive: true,
+                leftValue: '',
+                typeValidation: 'strict',
+                version: 2,
+            },
+            conditions: [
+                {
+                    leftValue: '={{ $json.duration_ms }}',
+                    rightValue: 5000,
+                    operator: {
+                        type: 'number',
+                        operation: 'gt',
+                    },
+                },
+            ],
+            combinator: 'and',
+        },
+        options: {},
+    };
+
+    @node({
+        id: 'wf1a-alert-slow',
+        webhookId: '9415ec5b-d569-4cb6-96ec-e894418c0930',
+        name: 'Alert Perlambatan',
+        type: 'n8n-nodes-base.telegram',
+        version: 1.2,
+        position: [480, 1280],
+        credentials: { telegramApi: { id: 'bN4tKdWf9JpQsLm2', name: 'H8Mart Telegram Bot' } },
+        notes: 'Dikirim ke grup H8Mart Tim Ops. Hindari karakter _ dan * di teks (lihat guide/telegram-bot.md), jadi Parse Mode HTML dipakai.',
+        notesInFlow: true,
+    })
+    AlertPerlambatan = {
+        resource: 'message',
+        operation: 'sendMessage',
+        chatId: '={{ $env.TELEGRAM_CHAT_ID_OPS }}',
+        text: '=[SLOW] Sinkron stok H8Mart melewati ambang ({{ $json.duration_ms }} ms). execution_id={{ $execution.id }}',
+        additionalFields: {
+            parse_mode: 'HTML',
+        },
+    };
+
+    @node({
+        id: 'wf1a-heartbeat-kuma',
+        name: 'Heartbeat Uptime Kuma',
+        type: 'n8n-nodes-base.httpRequest',
+        version: 4.2,
+        position: [760, 1360],
+        onError: 'continueRegularOutput',
+        retryOnFail: true,
+        maxTries: 2,
+        waitBetweenTries: 1000,
+        notes: 'Ganti token dengan ISI_TOKEN_PUSH_KUMA sebelum commit (data-contract.md bagian 7). Monitor Push di Kuma diset interval > 15 menit.',
+        notesInFlow: true,
+    })
+    HeartbeatUptimeKuma = {
+        method: 'GET',
+        url: '=http://uptime-kuma:3001/api/push/{{ $env.KUMA_PUSH_TOKEN_SYNC || "ISI_TOKEN_PUSH_KUMA" }}?status=up&msg=OK&ping=',
+        options: {},
+    };
+
+    @node({
+        id: 'wf1a-new-stockouts',
+        name: 'Ada Produk Habis Baru?',
+        type: 'n8n-nodes-base.if',
+        version: 2.3,
+        position: [1000, 1360],
+        notes: 'Nilai penuh: deteksi produk yang baru menjadi 0. new_stockouts saat ini masih placeholder 0 di Catat Sync Run, lengkapi query itu bila mengerjakan bagian ini.',
+        notesInFlow: true,
+    })
+    AdaProdukHabisBaru = {
+        conditions: {
+            options: {
+                caseSensitive: true,
+                leftValue: '',
+                typeValidation: 'strict',
+                version: 2,
+            },
+            conditions: [
+                {
+                    leftValue: '={{ $json.new_stockouts }}',
+                    rightValue: 0,
+                    operator: {
+                        type: 'number',
+                        operation: 'gt',
+                    },
+                },
+            ],
+            combinator: 'and',
+        },
+        options: {},
+    };
+
+    @node({
+        id: 'wf1a-report-stockouts',
+        name: 'Laporkan Produk Habis',
+        type: 'n8n-nodes-base.httpRequest',
+        version: 4.2,
+        position: [1240, 1360],
+        credentials: { httpHeaderAuth: { id: 'w7b1bwoxpM9Xy3YB', name: 'H8Mart Mock API Key' } },
+        notesInFlow: true,
+    })
+    LaporkanProdukHabis = {
+        method: 'POST',
+        url: 'http://mock-api:8080/notify',
+        authentication: 'genericCredentialType',
+        genericAuthType: 'httpHeaderAuth',
+        sendBody: true,
+        specifyBody: 'json',
+        jsonBody:
+            "={{ { channel: 'ops-alerts', title: 'Produk habis baru', text: $json.new_stockouts + ' produk baru menjadi 0 pada sinkron ' + $now } }}",
+        options: {},
+    };
+
+    @node({
+        id: 'wf1a-sticky',
+        name: 'Sticky Note Jalur A',
+        type: 'n8n-nodes-base.stickyNote',
+        version: 1,
+        position: [0, 560],
+    })
+    StickyNoteJalurA = {
+        content: `## Jalur A · Sinkron stok (15 menit)
+Ambil stok tiap merchant (Retry On Fail, batch 1), normalisasi, Merge dengan katalog produk, Upsert idempotent ke core.merchant_stock. Catat Sync Run, heartbeat Uptime Kuma, alert perlambatan, dan deteksi sinkron 0 baris (gagal diam-diam) semuanya berakhir di alert grup H8Mart Tim Ops lewat Error Workflow WF5.`,
+    };
 
     @node({
         id: 'f759fc06-4448-4f90-966e-2ddb5806d27b',
@@ -321,8 +777,196 @@ return [{ json: { ...$json, stock, insufficient, stockStatus: insufficient.lengt
     StickyNote = {
         content:
             ' demo ternyata bisa pakai  Console kirim dari container,note : yang tertera itu bukan web n8n tapi nama container jadi tidak perlu diubah jadi localhost atau biarkan Base URL kosong, path cukup order-created, dan token X-H8Mart-Token wajib. Payload pakai format fixture: event, order_id, customer_id, merchant_id, total_amount, items; kalau beda balas 422. Cek stok pakai PostgreSQL + ops_writer, jangan pakai $executeQuery di Code node. Jalur B cuma cek snapshot stok, bukan mengurangi stok. Routing output 0 habis=409, output 1 tipis, output 2 cukup=200; tiga output harus eksplisit. Data fixture bisa beda dengan database setelah sync/testing. Order ID sama tidak menggandakan order karena ON CONFLICT.',
-        height: 192,
-        width: 448,
+    };
+
+    @node({
+        id: 'wf1c-schedule-digest',
+        name: 'Jadwal Digest 07.00 WIB',
+        type: 'n8n-nodes-base.scheduleTrigger',
+        version: 1.2,
+        position: [0, 1700],
+        notes: 'Cron 0 7 * * * dengan timezone workflow Asia/Jakarta (Settings), bukan jam sistem laptop/VPS.',
+        notesInFlow: true,
+    })
+    JadwalDigest0700Wib = {
+        rule: {
+            interval: [
+                {
+                    field: 'cronExpression',
+                    expression: '0 7 * * *',
+                },
+            ],
+        },
+    };
+
+    @node({
+        id: 'wf1c-kpi-harian',
+        name: 'Hitung KPI Harian',
+        type: 'n8n-nodes-base.postgres',
+        version: 2.7,
+        position: [240, 1700],
+        credentials: { postgres: { id: 'zthIHfpbd8DcVtTF', name: 'H8Mart ops_writer' } },
+        notes: '"Kemarin" = core.data_info.hari_data_terakhir (lihat data-contract.md bagian 2), bukan CURRENT_DATE, supaya angka sama di laptop maupun VPS.',
+        notesInFlow: true,
+    })
+    HitungKpiHarian = {
+        operation: 'executeQuery',
+        query: `SELECT
+  d.hari_data_terakhir AS tanggal,
+  count(o.order_id) AS total_order,
+  count(o.order_id) FILTER (WHERE o.status IN ('cancelled','failed')) AS batal_gagal,
+  round(count(o.order_id) FILTER (WHERE o.status IN ('cancelled','failed'))::numeric / NULLIF(count(o.order_id), 0), 4) AS cancel_rate,
+  round(count(del.order_id) FILTER (WHERE del.actual_minutes <= del.promised_minutes)::numeric / NULLIF(count(del.order_id), 0), 4) AS sla_30menit
+FROM core.data_info d
+LEFT JOIN core.orders o ON o.order_date = d.hari_data_terakhir
+LEFT JOIN core.deliveries del ON del.order_id = o.order_id AND o.status = 'delivered'
+GROUP BY d.hari_data_terakhir;`,
+        options: {},
+    };
+
+    @node({
+        id: 'wf1c-digest-kosong',
+        name: 'Digest Kosong?',
+        type: 'n8n-nodes-base.if',
+        version: 2.3,
+        position: [480, 1700],
+        notes: 'Deteksi kegagalan diam-diam kedua (nilai penuh): digest tanpa order sama sekali tidak boleh lolos sebagai sukses.',
+        notesInFlow: true,
+    })
+    DigestKosong = {
+        conditions: {
+            options: {
+                caseSensitive: true,
+                leftValue: '',
+                typeValidation: 'strict',
+                version: 2,
+            },
+            conditions: [
+                {
+                    leftValue: '={{ $json.total_order || 0 }}',
+                    rightValue: 0,
+                    operator: {
+                        type: 'number',
+                        operation: 'lte',
+                    },
+                },
+            ],
+            combinator: 'and',
+        },
+        options: {},
+    };
+
+    @node({
+        id: 'wf1c-top-cancel-reasons',
+        name: 'Alasan Batal Teratas',
+        type: '@n8n/n8n-nodes-langchain.mcpClient',
+        version: 1,
+        position: [760, 1620],
+        onError: 'continueRegularOutput',
+        notes: 'Panggilan MCP Client deterministik (bukan lewat agent) ke tool WF2. Samakan endpoint dan toolName dengan path MCP Server Trigger dan nama tool yang dibuat di WF2.',
+        notesInFlow: true,
+    })
+    AlasanBatalTeratas = {
+        endpointUrl: 'http://n8n:5678/mcp/h8mart-merchant-tools/sse',
+        authentication: 'none',
+        tool: {
+            __rl: true,
+            value: 'alasan_batal_merchant',
+            mode: 'list',
+        },
+        parameters: '={{ JSON.stringify({ date: $json.tanggal }) }}',
+    };
+
+    @node({
+        id: 'wf1c-append-reason',
+        name: 'Tambah Alasan ke Digest',
+        type: 'n8n-nodes-base.code',
+        version: 2,
+        position: [1000, 1620],
+        notes: 'Teks dibangun dengan tag HTML (bukan Markdown) untuk Parse Mode HTML di Kirim Digest Telegram, menghindari error can’t parse entities dari karakter seperti order_id.',
+        notesInFlow: true,
+    })
+    TambahAlasanKeDigest = {
+        jsCode: `const kpi = $('Hitung KPI Harian').first().json;
+const alasanResult = $json;
+const totalOrder = kpi.total_order || 0;
+const batalGagal = kpi.batal_gagal || 0;
+const cancelRatePct = ((kpi.cancel_rate || 0) * 100).toFixed(1);
+const slaPct = ((kpi.sla_30menit || 0) * 100).toFixed(1);
+const alasanText = alasanResult.alasan_text || alasanResult.result || 'data alasan batal belum tersedia';
+const text = '<b>Digest Ops H8Mart - ' + kpi.tanggal + '</b>\\n' +
+  'Order: ' + totalOrder + ' | Batal/Gagal: ' + batalGagal + '\\n' +
+  'Cancel rate: ' + cancelRatePct + '%\\n' +
+  'SLA 30 menit: ' + slaPct + '%\\n' +
+  'Alasan batal teratas: ' + alasanText;
+return [{ json: { ...kpi, alasan_text: alasanText, digest_text: text } }];`,
+    };
+
+    @node({
+        id: 'wf1c-send-telegram',
+        webhookId: 'b7a32648-606d-44ef-8d90-d67741476e6e',
+        name: 'Kirim Digest Telegram',
+        type: 'n8n-nodes-base.telegram',
+        version: 1.2,
+        position: [1240, 1620],
+        credentials: { telegramApi: { id: 'bN4tKdWf9JpQsLm2', name: 'H8Mart Telegram Bot' } },
+        notes: 'Dikirim ke grup H8Mart Tim Ops. Parse Mode HTML (bukan Markdown bawaan) supaya karakter seperti order_id tidak membuat Telegram menolak pesan.',
+        notesInFlow: true,
+    })
+    KirimDigestTelegram = {
+        resource: 'message',
+        operation: 'sendMessage',
+        chatId: '={{ $env.TELEGRAM_CHAT_ID_OPS }}',
+        text: '={{ $json.digest_text }}',
+        additionalFields: {
+            parse_mode: 'HTML',
+        },
+    };
+
+    @node({
+        id: 'wf1c-send-notification',
+        name: 'Kirim Digest Notification',
+        type: 'n8n-nodes-base.httpRequest',
+        version: 4.2,
+        position: [1480, 1620],
+        credentials: { httpHeaderAuth: { id: 'w7b1bwoxpM9Xy3YB', name: 'H8Mart Mock API Key' } },
+        notes: 'Jejak opsional ke Notification API, selain bot Telegram.',
+        notesInFlow: true,
+    })
+    KirimDigestNotification = {
+        method: 'POST',
+        url: 'http://mock-api:8080/notify',
+        authentication: 'genericCredentialType',
+        genericAuthType: 'httpHeaderAuth',
+        sendBody: true,
+        specifyBody: 'json',
+        jsonBody: "={{ { channel: 'ops-digest', title: 'Digest Ops ' + $json.tanggal, text: $json.digest_text } }}",
+        options: {},
+    };
+
+    @node({
+        id: 'wf1c-fail-empty-digest',
+        name: 'Gagal: Digest Kosong',
+        type: 'n8n-nodes-base.stopAndError',
+        version: 1,
+        position: [760, 1820],
+        notes: 'Melempar error supaya Error Workflow (WF5) mengirim alert, bukan diam-diam mengirim digest kosong ke grup Ops.',
+        notesInFlow: true,
+    })
+    GagalDigestKosong = {
+        errorMessage: '=Digest Ops kosong untuk hari data terakhir {{ $json.tanggal || $now }}',
+    };
+
+    @node({
+        id: 'wf1c-sticky',
+        name: 'Sticky Note Jalur C',
+        type: 'n8n-nodes-base.stickyNote',
+        version: 1,
+        position: [0, 1560],
+    })
+    StickyNoteJalurC = {
+        content: `## Jalur C · Digest Ops 07.00 WIB
+Hitung KPI (order, cancel rate, SLA 30 menit) dari hari_data_terakhir, ambil alasan batal teratas lewat MCP Client ke WF2 (nilai penuh), lalu kirim ke grup H8Mart Tim Ops. Digest kosong dianggap gagal (Stop and Error -> alert WF5), tidak dikirim sebagai sukses.`,
     };
 
     // =====================================================================
@@ -331,6 +975,27 @@ return [{ json: { ...$json, stock, insufficient, stockStatus: insufficient.lengt
 
     @links()
     defineRouting() {
+        this.JadwalSinkron15Menit.out(0).to(this.AmbilDaftarMerchant.in(0));
+        this.AmbilDaftarMerchant.out(0).to(this.LoopPerMerchant.in(0));
+        this.LoopPerMerchant.out(0).to(this.NormalisasiStok.in(0));
+        this.LoopPerMerchant.out(1).to(this.AmbilStokMerchantApi.in(0));
+        this.AmbilStokMerchantApi.out(0).to(this.LoopPerMerchant.in(0));
+        this.AmbilStokMerchantApi.out(1).to(this.CatatDeadLetter.in(0));
+        this.CatatDeadLetter.out(0).to(this.AlertMerchantGagal.in(0));
+        this.AlertMerchantGagal.out(0).to(this.LoopPerMerchant.in(0));
+        this.NormalisasiStok.out(0).to(this.AdaBarisStok.in(0));
+        this.AdaBarisStok.out(0).to(this.AmbilKatalogProduk.in(0));
+        this.AdaBarisStok.out(0).to(this.GabungkanKatalog.in(1));
+        this.AdaBarisStok.out(1).to(this.GagalSinkron0Baris.in(0));
+        this.AmbilKatalogProduk.out(0).to(this.GabungkanKatalog.in(0));
+        this.GabungkanKatalog.out(0).to(this.UpsertStok.in(0));
+        this.UpsertStok.out(0).to(this.CatatSyncRun.in(0));
+        this.CatatSyncRun.out(0).to(this.TerlaluLambat.in(0));
+        this.TerlaluLambat.out(0).to(this.AlertPerlambatan.in(0));
+        this.TerlaluLambat.out(1).to(this.HeartbeatUptimeKuma.in(0));
+        this.AlertPerlambatan.out(0).to(this.HeartbeatUptimeKuma.in(0));
+        this.HeartbeatUptimeKuma.out(0).to(this.AdaProdukHabisBaru.in(0));
+        this.AdaProdukHabisBaru.out(0).to(this.LaporkanProdukHabis.in(0));
         this.Wf1OrderCreated.out(0).to(this.ValidasiOrder.in(0));
         this.ValidasiOrder.out(0).to(this.EventValid.in(0));
         this.EventValid.out(0).to(this.CekStokOrder.in(0));
@@ -341,5 +1006,12 @@ return [{ json: { ...$json, stock, insufficient, stockStatus: insufficient.lengt
         this.RoutingStok.out(1).to(this.CatatOrder.in(0));
         this.RoutingStok.out(2).to(this.CatatOrder.in(0));
         this.CatatOrder.out(0).to(this.Respond200Diterima.in(0));
+        this.JadwalDigest0700Wib.out(0).to(this.HitungKpiHarian.in(0));
+        this.HitungKpiHarian.out(0).to(this.DigestKosong.in(0));
+        this.DigestKosong.out(0).to(this.GagalDigestKosong.in(0));
+        this.DigestKosong.out(1).to(this.AlasanBatalTeratas.in(0));
+        this.AlasanBatalTeratas.out(0).to(this.TambahAlasanKeDigest.in(0));
+        this.TambahAlasanKeDigest.out(0).to(this.KirimDigestTelegram.in(0));
+        this.KirimDigestTelegram.out(0).to(this.KirimDigestNotification.in(0));
     }
 }

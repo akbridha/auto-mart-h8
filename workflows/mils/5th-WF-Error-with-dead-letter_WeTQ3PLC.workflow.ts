@@ -36,7 +36,6 @@ import { workflow, node, links } from '@n8n-as-code/transformer';
     name: '5th-WF-Error-with-dead-letter',
     active: true,
     isArchived: false,
-    projectId: 'Zc4xEaSfA3L973ps',
     settings: { executionOrder: 'v1', binaryMode: 'separate' },
 })
 export class _5thWfErrorWithDeadLetterWorkflow {
