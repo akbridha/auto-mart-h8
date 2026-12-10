@@ -1,14 +1,19 @@
 {
   "workflows": {
     "WE9KrGaqNplRo1Fq": {
-      "lastSyncedHash": "f7910e2130b2220cf935a05bacf81a1188804f617119a20eef74b80ac1637f05",
-      "lastSyncedAt": "2026-12-10T08:59:13.956Z",
+      "lastSyncedHash": "9549faff3d50f648b2c540012786e9920c26b5d8d23322dd1936450c82bd6508",
+      "lastSyncedAt": "2026-12-10T11:57:02.573Z",
       "filename": "1st-WF.workflow.ts"
     },
     "WeTQ3PLCP7GYxBig": {
       "lastSyncedHash": "d8e316e9eb5fbcaa00baceee034284b7824bc2bfc53af317aa825d0bd3565486",
       "lastSyncedAt": "2026-12-10T07:27:43.719Z",
       "filename": "5th-WF-Error-with-dead-letter_WeTQ3PLC.workflow.ts"
+    },
+    "o8UJjk4njIYkMysM": {
+      "lastSyncedHash": "7a00a241843a5a11852a3f6938fd3434cf83b6849704231211c7a2f4ae3ceba7",
+      "lastSyncedAt": "2026-12-10T11:50:37.121Z",
+      "filename": "2nd-WF.workflow.ts"
     }
   }
 }
