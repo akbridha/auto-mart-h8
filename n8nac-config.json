@@ -1,12 +1,18 @@
 {
   "version": 4,
-  "activeEnvironmentId": "mil-kantoor",
+  "activeEnvironmentId": "prod-2",
   "environmentTargets": [
     {
       "id": "mils",
       "name": "mils",
       "kind": "external-instance",
       "url": "http://localhost:5690"
+    },
+    {
+      "id": "prod",
+      "name": "prod",
+      "kind": "external-instance",
+      "url": "https://akbar-n8n-lab.duckdns.org"
     }
   ],
   "environments": [
@@ -29,6 +35,16 @@
       "projectId": "personal",
       "projectName": "Personal",
       "workflowsPath": "workflows/mil-kantoor",
+      "folderSync": true
+    },
+    {
+      "id": "prod-2",
+      "name": "prod",
+      "syncSlug": "prod",
+      "environmentTargetId": "prod",
+      "projectId": "personal",
+      "projectName": "Personal",
+      "workflowsPath": "workflows/prod",
       "folderSync": true
     }
   ]

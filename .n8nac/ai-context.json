@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "signature": "ed33c72183a7f1129449f815e2f7ad2651a720960582f2995fa11adc93755b67",
+  "signature": "166398632b327b353c92b2e46a4ab4a995e20f883bd57b1dd7795267ae0ffb3f",
   "n8nacVersion": "2.7.0",
   "n8nVersion": "2.44.7",
-  "generatedAt": "2026-12-11T01:52:18.088Z",
-  "reason": "snapshot:webview-pin-environment"
+  "generatedAt": "2026-12-11T09:11:43.907Z",
+  "reason": "sync-initialized"
 }
