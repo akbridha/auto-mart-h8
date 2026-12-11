@@ -1,0 +1,34 @@
+chmod 400 key-n8n-ec2.pem
+ssh -i key-n8n-ec2.pem ubuntu@3.27.232.156
+s
+
+
+
+sudo apt update && sudo apt upgrade -y
+
+
+curl -fsSL https://get.docker.com -o get-docker.sh
+sudo sh get-docker.sh
+sudo usermod -aG docker $USER
+newgrp docker
+docker --version
+docker compose version
+docker ps
+
+
+scp -i key-n8n-ec2.pem compose.yaml Caddyfile compose.local.yaml Caddyfile.local .env.example .gitignore ubuntu@@3.27.232.156:~/n8n-ec2/
+$ curl -4 https://checkip.amazonaws.com
+
+
+ubuntu@ip-172-31-32-80:~/n8n-ec2$ openssl rand -hex 32
+b52755bb5dfde994a053635d27dfac0b11b2a3f269e310e778fde5c2ab4a4217
+ubuntu@ip-172-31-32-80:~/n8n-ec2$ openssl rand -hex 32
+f6e5c88bb9d48ae1b4babfddb6f9575a178af1466209a7e2837b087b44eb270a
+ubuntu@ip-172-31-32-80:~/n8n-ec2$ openssl rand -hex 32
+39ba303d2312d8f4980dce5122158a5419106cc955ca9fa7d2eeca62bf834417
+ubuntu@ip-172-31-32-80:~/n8n-ec2$
+
+
+nslookup akbar-n8n-lab.duckdns.org
+
+docker compose -f compose.yaml -f compose.vps.yaml up -d

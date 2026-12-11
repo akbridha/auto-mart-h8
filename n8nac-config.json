@@ -1,6 +1,6 @@
 {
   "version": 4,
-  "activeEnvironmentId": "mils-2",
+  "activeEnvironmentId": "mil-kantoor",
   "environmentTargets": [
     {
       "id": "mils",
@@ -18,6 +18,17 @@
       "projectId": "personal",
       "projectName": "Personal",
       "workflowsPath": "workflows/mils",
+      "folderSync": true,
+      "description": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJlM2NkNmMyNy04ZGM2LTRiODItOGRmMS1iMzNhZGZlMmIyMTkiLCJpc3MiOiJuOG4iLCJqdGkiOiIxMTA5MjA2ZC0wNDIyLTQ2MDktYmFkYy1lZmNjMTNhYmVhMTUiLCJpYXQiOjE3OTY5NTM3NzcsImV4cCI6MTc5OTUxNDAwMCwiYXVkIjoicHVibGljLWFwaSJ9.nXiA_9LmpwcAeWqACM_mMg-yttqpNQIvJc4jVsRr_-g"
+    },
+    {
+      "id": "mil-kantoor",
+      "name": "mil-kantoor",
+      "syncSlug": "mil-kantoor",
+      "environmentTargetId": "mils",
+      "projectId": "personal",
+      "projectName": "Personal",
+      "workflowsPath": "workflows/mil-kantoor",
       "folderSync": true
     }
   ]
