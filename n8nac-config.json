@@ -1,6 +1,6 @@
 {
   "version": 4,
-  "activeEnvironmentId": "prod-2",
+  "activeEnvironmentId": "mil-kantoor",
   "environmentTargets": [
     {
       "id": "mils",
@@ -13,6 +13,12 @@
       "name": "prod",
       "kind": "external-instance",
       "url": "https://akbar-n8n-lab.duckdns.org"
+    },
+    {
+      "id": "managed",
+      "name": "managed",
+      "kind": "managed-instance",
+      "managedInstanceId": "managed-2f52b2c4"
     }
   ],
   "environments": [
