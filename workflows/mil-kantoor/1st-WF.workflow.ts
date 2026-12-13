@@ -101,12 +101,15 @@ import { workflow, node, links } from '@n8n-as-code/transformer';
     name: '1st-WF',
     active: false,
     isArchived: false,
+    projectId: 'LWqg8648wZGMOBGI',
     settings: {
-        errorWorkflow: 'WeTQ3PLCP7GYxBig',
+        errorWorkflow: 'FzU38HO2H1QVUW5Z',
         timezone: 'Asia/Jakarta',
         executionOrder: 'v1',
         callerPolicy: 'workflowsFromSameOwner',
         availableInMCP: false,
+        binaryMode: 'separate',
+        timeSavedMode: 'fixed',
     },
 })
 export class _1stWfWorkflow {

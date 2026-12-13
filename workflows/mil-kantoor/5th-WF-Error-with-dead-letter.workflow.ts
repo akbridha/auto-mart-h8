@@ -2,7 +2,7 @@ import { workflow, node, links } from '@n8n-as-code/transformer';
 
 // <workflow-map>
 // Workflow : 5th-WF-Error-with-dead-letter
-// Nodes   : 5  |  Connections: 4
+// Nodes   : 6  |  Connections: 5
 //
 // NODE INDEX
 // ──────────────────────────────────────────────────────────────────
@@ -12,6 +12,7 @@ import { workflow, node, links } from '@n8n-as-code/transformer';
 // SetInfoError                       set
 // ErrorTrigger                       errorTrigger
 // IfRetryHabis                       if
+// KirimAlertTelegram                 telegram                   [creds]
 //
 // ROUTING MAP
 // ──────────────────────────────────────────────────────────────────
@@ -19,6 +20,7 @@ import { workflow, node, links } from '@n8n-as-code/transformer';
 //    → ManualDummyErrorData
 //      → SetInfoError
 //        → IfRetryHabis
+//          → KirimAlertTelegram
 // ErrorTrigger
 //    → SetInfoError (↩ loop)
 // </workflow-map>
@@ -32,7 +34,7 @@ import { workflow, node, links } from '@n8n-as-code/transformer';
     name: '5th-WF-Error-with-dead-letter',
     active: false,
     isArchived: false,
-    settings: { executionOrder: 'v1' },
+    settings: { executionOrder: 'v1', binaryMode: 'separate' },
 })
 export class _5thWfErrorWithDeadLetterWorkflow {
     // =====================================================================
@@ -97,7 +99,7 @@ export class _5thWfErrorWithDeadLetterWorkflow {
         name: 'set info error',
         type: 'n8n-nodes-base.set',
         version: 3.5,
-        position: [528, 240],
+        position: [672, 224],
     })
     SetInfoError = {
         assignments: {
@@ -193,7 +195,7 @@ export class _5thWfErrorWithDeadLetterWorkflow {
         name: 'IF Retry Habis?',
         type: 'n8n-nodes-base.if',
         version: 2.2,
-        position: [1136, 160],
+        position: [1136, 176],
     })
     IfRetryHabis = {
         conditions: {
@@ -206,7 +208,7 @@ export class _5thWfErrorWithDeadLetterWorkflow {
             conditions: [
                 {
                     id: 'retry-exhausted-check',
-                    leftValue: '={{ $json.retry_exhausted }}',
+                    leftValue: '={{ $json.retry_exhausted !== false }}',
                     rightValue: true,
                     operator: {
                         type: 'boolean',
@@ -220,6 +222,25 @@ export class _5thWfErrorWithDeadLetterWorkflow {
         options: {},
     };
 
+    @node({
+        id: '938f5868-120b-4c28-bd1e-bd789e4f1993',
+        webhookId: 'e7746f4d-4544-4a86-a6ac-8a96ed5d74e3',
+        name: 'Kirim Alert Telegram',
+        type: 'n8n-nodes-base.telegram',
+        version: 1.2,
+        position: [1584, 144],
+        credentials: { telegramApi: { id: 'qd8lHEsZ9CZy0O7m', name: 'Telegram account' } },
+    })
+    KirimAlertTelegram = {
+        resource: 'message',
+        operation: 'sendMessage',
+        chatId: '-1006065313131',
+        text: "={{ '[ERROR] H8Mart · ' + $json.workflow_name + '\\nNode: ' + $json.failed_node + '\\nWaktu: ' + DateTime.fromISO($json.failed_at).setZone('Asia/Jakarta').toFormat('dd/LL/yyyy HH:mm:ss') + ' WIB\\nBusiness key: ' + $json.business_key + '\\nError: ' + $json.error_message + '\\nDetail: ' + $json.execution_url }}",
+        additionalFields: {
+            appendAttribution: false,
+        },
+    };
+
     // =====================================================================
     // ROUTAGE ET CONNEXIONS
     // =====================================================================
@@ -230,5 +251,6 @@ export class _5thWfErrorWithDeadLetterWorkflow {
         this.ErrorTrigger.out(0).to(this.SetInfoError.in(0));
         this.ManualDummyErrorData.out(0).to(this.SetInfoError.in(0));
         this.SetInfoError.out(0).to(this.IfRetryHabis.in(0));
+        this.IfRetryHabis.out(0).to(this.KirimAlertTelegram.in(0));
     }
 }

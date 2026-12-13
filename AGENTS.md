@@ -69,4 +69,5 @@ Do not reconstruct `workflowsPath` from environment name/id, instance identifier
 - Node knowledge and schema lookup: `npx --yes n8nac skills ...`
 
 Never write `n8nac-config.json`, `~/.n8n-manager`, or n8n-manager secret files by hand.
+
 <!-- n8n-as-code-end -->

@@ -32,7 +32,15 @@ import { workflow, node, links } from '@n8n-as-code/transformer';
     name: '2nd-WF',
     active: false,
     isArchived: false,
-    settings: { executionOrder: 'v1' },
+    projectId: 'LWqg8648wZGMOBGI',
+    settings: {
+        executionOrder: 'v1',
+        binaryMode: 'separate',
+        timeSavedMode: 'fixed',
+        errorWorkflow: 'FzU38HO2H1QVUW5Z',
+        callerPolicy: 'workflowsFromSameOwner',
+        availableInMCP: false,
+    },
 })
 export class _2ndWfWorkflow {
     // =====================================================================

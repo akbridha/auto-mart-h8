@@ -32,7 +32,15 @@ import { workflow, node, links } from '@n8n-as-code/transformer';
     name: '3rd-WF',
     active: false,
     isArchived: false,
-    settings: { executionOrder: 'v1', callerPolicy: 'workflowsFromSameOwner', availableInMCP: false },
+    projectId: 'LWqg8648wZGMOBGI',
+    settings: {
+        executionOrder: 'v1',
+        callerPolicy: 'workflowsFromSameOwner',
+        availableInMCP: false,
+        binaryMode: 'separate',
+        timeSavedMode: 'fixed',
+        errorWorkflow: 'FzU38HO2H1QVUW5Z',
+    },
 })
 export class _3rdWfWorkflow {
     // =====================================================================
