@@ -22,6 +22,7 @@ import { workflow, node, links } from '@n8n-as-code/transformer';
     name: 'My workflow',
     active: false,
     isArchived: false,
+    projectId: 'LWqg8648wZGMOBGI',
     settings: { executionOrder: 'v1' },
 })
 export class MyWorkflow {

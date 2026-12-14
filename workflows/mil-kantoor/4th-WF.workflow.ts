@@ -2,7 +2,7 @@ import { workflow, node, links } from '@n8n-as-code/transformer';
 
 // <workflow-map>
 // Workflow : WF4 - Kompensasi dan Refund
-// Nodes   : 20  |  Connections: 6
+// Nodes   : 22  |  Connections: 7
 //
 // NODE INDEX
 // ──────────────────────────────────────────────────────────────────
@@ -27,6 +27,8 @@ import { workflow, node, links } from '@n8n-as-code/transformer';
 // StickyKebijakan                    stickyNote
 // StickyAsumsi                       stickyNote
 // StickyApproval                     stickyNote
+// KodeJavascriptTriggerWf5Error      code
+// Webhook                            webhook
 //
 // ROUTING MAP
 // ──────────────────────────────────────────────────────────────────
@@ -41,6 +43,8 @@ import { workflow, node, links } from '@n8n-as-code/transformer';
 //    → PanggilPaymentRefund
 // Disetujui
 //    → PanggilPaymentRefund (↩ loop)
+// Webhook
+//    → KodeJavascriptTriggerWf5Error
 // </workflow-map>
 
 // =====================================================================
@@ -50,7 +54,7 @@ import { workflow, node, links } from '@n8n-as-code/transformer';
 @workflow({
     id: 'qTX0D7Vh42hgY1Hl',
     name: 'WF4 - Kompensasi dan Refund',
-    active: false,
+    active: true,
     isArchived: false,
     projectId: 'LWqg8648wZGMOBGI',
     settings: {
@@ -108,7 +112,7 @@ export class Wf4KompensasiDanRefundWorkflow {
         name: 'Tentukan Kebijakan',
         type: 'n8n-nodes-base.code',
         version: 2,
-        position: [680, 80],
+        position: [688, 80],
     })
     TentukanKebijakan = {
         mode: 'runOnceForEachItem',
@@ -168,10 +172,9 @@ return {
         name: 'Jenis Event?',
         type: 'n8n-nodes-base.switch',
         version: 3.2,
-        position: [900, 80],
+        position: [912, 80],
     })
     JenisEvent = {
-        mode: 'rules',
         rules: {
             values: [
                 {
@@ -180,6 +183,7 @@ return {
                             caseSensitive: true,
                             leftValue: '',
                             typeValidation: 'strict',
+                            version: 1,
                         },
                         conditions: [
                             {
@@ -201,6 +205,7 @@ return {
                             caseSensitive: true,
                             leftValue: '',
                             typeValidation: 'strict',
+                            version: 1,
                         },
                         conditions: [
                             {
@@ -232,7 +237,6 @@ return {
         position: [1120, -80],
     })
     EventTidakDikenal = {
-        errorType: 'errorMessage',
         errorMessage: '=WF4 menerima event_type tidak dikenal: {{ $json.event_type }} (order_id {{ $json.order_id }})',
     };
 
@@ -241,7 +245,7 @@ return {
         name: 'Voucher Sudah Diproses?',
         type: 'n8n-nodes-base.if',
         version: 2.2,
-        position: [680, 320],
+        position: [688, 320],
     })
     VoucherSudahDiproses = {
         conditions: {
@@ -249,6 +253,7 @@ return {
                 caseSensitive: true,
                 leftValue: '',
                 typeValidation: 'strict',
+                version: 1,
             },
             conditions: [
                 {
@@ -263,6 +268,7 @@ return {
             ],
             combinator: 'and',
         },
+        options: {},
     };
 
     @node({
@@ -270,7 +276,7 @@ return {
         name: 'Voucher Sudah Diproses',
         type: 'n8n-nodes-base.noOp',
         version: 1,
-        position: [900, 180],
+        position: [912, 192],
     })
     VoucherSudahDiproses1 = {};
 
@@ -279,7 +285,7 @@ return {
         name: 'Panggil Payment Voucher',
         type: 'n8n-nodes-base.httpRequest',
         version: 4.2,
-        position: [1120, 420],
+        position: [1120, 432],
         onError: 'continueErrorOutput',
         retryOnFail: true,
         maxTries: 3,
@@ -313,7 +319,7 @@ return {
         name: 'Notifikasi Voucher',
         type: 'n8n-nodes-base.httpRequest',
         version: 4.2,
-        position: [1560, 420],
+        position: [1568, 432],
         onError: 'continueRegularOutput',
         retryOnFail: true,
         maxTries: 2,
@@ -337,10 +343,9 @@ return {
         name: 'Gagal: Payment Voucher',
         type: 'n8n-nodes-base.stopAndError',
         version: 1,
-        position: [1560, 580],
+        position: [1568, 592],
     })
     GagalPaymentVoucher = {
-        errorType: 'errorMessage',
         errorMessage:
             "=Payment API gagal (voucher) untuk order {{ $('Tentukan Kebijakan').item.json.order_id }} setelah retry - lihat ops.dead_letters",
     };
@@ -350,7 +355,7 @@ return {
         name: 'Refund Sudah Diproses?',
         type: 'n8n-nodes-base.if',
         version: 2.2,
-        position: [680, 760],
+        position: [688, 768],
     })
     RefundSudahDiproses = {
         conditions: {
@@ -358,6 +363,7 @@ return {
                 caseSensitive: true,
                 leftValue: '',
                 typeValidation: 'strict',
+                version: 1,
             },
             conditions: [
                 {
@@ -372,6 +378,7 @@ return {
             ],
             combinator: 'and',
         },
+        options: {},
     };
 
     @node({
@@ -379,7 +386,7 @@ return {
         name: 'Refund Sudah Diproses',
         type: 'n8n-nodes-base.noOp',
         version: 1,
-        position: [900, 620],
+        position: [912, 624],
     })
     RefundSudahDiproses1 = {};
 
@@ -388,7 +395,7 @@ return {
         name: 'Perlu Approval?',
         type: 'n8n-nodes-base.if',
         version: 2.2,
-        position: [1120, 860],
+        position: [1120, 864],
     })
     PerluApproval = {
         conditions: {
@@ -396,6 +403,7 @@ return {
                 caseSensitive: true,
                 leftValue: '',
                 typeValidation: 'strict',
+                version: 1,
             },
             conditions: [
                 {
@@ -410,6 +418,7 @@ return {
             ],
             combinator: 'and',
         },
+        options: {},
     };
 
     @node({
@@ -417,7 +426,7 @@ return {
         name: 'Disetujui?',
         type: 'n8n-nodes-base.if',
         version: 2.2,
-        position: [1560, 760],
+        position: [1568, 768],
     })
     Disetujui = {
         conditions: {
@@ -425,6 +434,7 @@ return {
                 caseSensitive: true,
                 leftValue: '',
                 typeValidation: 'strict',
+                version: 1,
             },
             conditions: [
                 {
@@ -439,6 +449,7 @@ return {
             ],
             combinator: 'and',
         },
+        options: {},
     };
 
     @node({
@@ -446,7 +457,7 @@ return {
         name: 'Panggil Payment Refund',
         type: 'n8n-nodes-base.httpRequest',
         version: 4.2,
-        position: [1780, 860],
+        position: [1792, 864],
         onError: 'continueErrorOutput',
         retryOnFail: true,
         maxTries: 3,
@@ -480,7 +491,7 @@ return {
         name: 'Notifikasi Refund',
         type: 'n8n-nodes-base.httpRequest',
         version: 4.2,
-        position: [2220, 860],
+        position: [2224, 864],
         onError: 'continueRegularOutput',
         retryOnFail: true,
         maxTries: 2,
@@ -504,10 +515,9 @@ return {
         name: 'Gagal: Payment Refund',
         type: 'n8n-nodes-base.stopAndError',
         version: 1,
-        position: [2220, 1000],
+        position: [2224, 1008],
     })
     GagalPaymentRefund = {
-        errorType: 'errorMessage',
         errorMessage:
             "=Payment API gagal (refund) untuk order {{ $('Tentukan Kebijakan').item.json.order_id }} setelah retry - lihat ops.dead_letters",
     };
@@ -517,11 +527,9 @@ return {
         name: 'Sticky Kebijakan',
         type: 'n8n-nodes-base.stickyNote',
         version: 1,
-        position: [240, -280],
+        position: [240, -288],
     })
     StickyKebijakan = {
-        width: 440,
-        height: 300,
         content: `## Kebijakan Kompensasi (docs/02)
 Dihitung di node **Tentukan Kebijakan**:
 
@@ -534,6 +542,8 @@ Dihitung di node **Tentukan Kebijakan**:
   fixture besar -> approval Finance).
 - Nominal refund diambil dari \`core.orders.total_amount\`
   (node **Ambil Order**), bukan dari payload event.`,
+        height: 300,
+        width: 440,
     };
 
     @node({
@@ -541,11 +551,9 @@ Dihitung di node **Tentukan Kebijakan**:
         name: 'Sticky Asumsi',
         type: 'n8n-nodes-base.stickyNote',
         version: 1,
-        position: [720, -280],
+        position: [720, -288],
     })
     StickyAsumsi = {
-        width: 460,
-        height: 420,
         content: `## ⚠️ Yang perlu diverifikasi sebelum dipakai
 File \`data-contract.md\` tidak tersedia saat workflow ini
 dibuat, jadi beberapa detail berikut adalah ASUMSI - cek
@@ -572,6 +580,8 @@ ke \`data-contract.md\` dan \`mock-api/\` lalu sesuaikan:
 5. Set **Settings > Error Workflow** ke WF5 setelah WF5
    diimpor, supaya node Stop-and-Error di sini memicu
    alert Tim Ops.`,
+        height: 420,
+        width: 460,
     };
 
     @node({
@@ -579,11 +589,9 @@ ke \`data-contract.md\` dan \`mock-api/\` lalu sesuaikan:
         name: 'Sticky Approval',
         type: 'n8n-nodes-base.stickyNote',
         version: 1,
-        position: [1340, 460],
+        position: [1344, 464],
     })
     StickyApproval = {
-        width: 420,
-        height: 260,
         content: `## Approval Finance via Telegram
 Tombol Approve/Decline di node **Minta Approval Finance**
 hanya aktif setelah VPS HTTPS hidup (lihat
@@ -594,6 +602,32 @@ browser) agar jalur approval tetap bisa diuji.
 \`chatId\` harus diisi dengan chat ID grup
 **H8Mart Tim Finance** (placeholder saat ini:
 \`__REPLACE_WITH_TIM_FINANCE_CHAT_ID__\`).`,
+        height: 260,
+        width: 420,
+    };
+
+    @node({
+        id: '7e44746a-1a58-49dd-86e7-12f4cf7858b2',
+        name: 'Kode JavaScript - Trigger WF5 Error',
+        type: 'n8n-nodes-base.code',
+        version: 2,
+        position: [-32, 272],
+    })
+    KodeJavascriptTriggerWf5Error = {
+        jsCode: "throw new Error('Simulasi error dari WF4');",
+    };
+
+    @node({
+        id: '6ae9c14e-d0cc-4990-8c1e-e76c448b12e5',
+        webhookId: '515f655d-b193-4102-bed9-086717232e3a',
+        name: 'Webhook',
+        type: 'n8n-nodes-base.webhook',
+        version: 2.2,
+        position: [-288, 304],
+    })
+    Webhook = {
+        path: 'error-dong-wf4',
+        options: {},
     };
 
     // =====================================================================
@@ -608,5 +642,6 @@ browser) agar jalur approval tetap bisa diuji.
         this.RefundSudahDiproses.out(0).to(this.RefundSudahDiproses1.in(0));
         this.PerluApproval.out(0).to(this.PanggilPaymentRefund.in(0));
         this.Disetujui.out(0).to(this.PanggilPaymentRefund.in(0));
+        this.Webhook.out(0).to(this.KodeJavascriptTriggerWf5Error.in(0));
     }
 }

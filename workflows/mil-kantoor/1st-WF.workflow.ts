@@ -2,7 +2,7 @@ import { workflow, node, links } from '@n8n-as-code/transformer';
 
 // <workflow-map>
 // Workflow : 1st-WF
-// Nodes   : 39  |  Connections: 38
+// Nodes   : 41  |  Connections: 39
 //
 // NODE INDEX
 // ──────────────────────────────────────────────────────────────────
@@ -46,6 +46,8 @@ import { workflow, node, links } from '@n8n-as-code/transformer';
 // KirimDigestNotification            httpRequest                [creds]
 // GagalDigestKosong                  stopAndError
 // StickyNoteJalurC                   stickyNote
+// KodeJavascriptTriggerWf5Error      code
+// Webhook                            webhook
 //
 // ROUTING MAP
 // ──────────────────────────────────────────────────────────────────
@@ -90,6 +92,8 @@ import { workflow, node, links } from '@n8n-as-code/transformer';
 //          → TambahAlasanKeDigest
 //            → KirimDigestTelegram
 //              → KirimDigestNotification
+// Webhook
+//    → KodeJavascriptTriggerWf5Error
 // </workflow-map>
 
 // =====================================================================
@@ -1086,6 +1090,30 @@ return [{ json: { tanggal, total_order: totalOrder, batal_gagal: batalGagal, dig
 Hitung KPI (order, cancel rate, SLA 30 menit) dari hari_data_terakhir, ambil alasan batal teratas lewat MCP Client ke WF2 (nilai penuh), lalu kirim ke grup H8Mart Tim Ops. Digest kosong dianggap gagal (Stop and Error -> alert WF5), tidak dikirim sebagai sukses.`,
     };
 
+    @node({
+        id: '1a2b3c4d-2222-4222-8222-222222222222',
+        name: 'Kode JavaScript - Trigger WF5 Error',
+        type: 'n8n-nodes-base.code',
+        version: 2,
+        position: [320, 64],
+    })
+    KodeJavascriptTriggerWf5Error = {
+        jsCode: "throw new Error('Simulasi error untuk menguji WF5 Error with dead-letter');",
+    };
+
+    @node({
+        id: '44e05d38-ad2c-45b1-8d67-a43848ed2c5b',
+        webhookId: '515f655d-b193-4102-bed9-086717232e3a',
+        name: 'Webhook',
+        type: 'n8n-nodes-base.webhook',
+        version: 2.2,
+        position: [64, 96],
+    })
+    Webhook = {
+        path: 'error-dong-wf1',
+        options: {},
+    };
+
     // =====================================================================
     // ROUTAGE ET CONNEXIONS
     // =====================================================================
@@ -1130,5 +1158,6 @@ Hitung KPI (order, cancel rate, SLA 30 menit) dari hari_data_terakhir, ambil ala
         this.AlasanBatalTeratas.out(0).to(this.TambahAlasanKeDigest.in(0));
         this.TambahAlasanKeDigest.out(0).to(this.KirimDigestTelegram.in(0));
         this.KirimDigestTelegram.out(0).to(this.KirimDigestNotification.in(0));
+        this.Webhook.out(0).to(this.KodeJavascriptTriggerWf5Error.in(0));
     }
 }

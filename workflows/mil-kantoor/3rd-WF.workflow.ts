@@ -7,20 +7,20 @@ import { workflow, node, links } from '@n8n-as-code/transformer';
 // NODE INDEX
 // ──────────────────────────────────────────────────────────────────
 // Property name                    Node type (short)         Flags
-// ManualTrigger                      manualTrigger
-// SetErrorContext                    set
 // TerimaPertanyaan                   webhook
 // LolosGuardrail                     if
 // BalasDijawab                       respondToWebhook
 // FallbackAiGagal                    set
 // BalasEskalasi                      respondToWebhook
+// KodeJavascriptTriggerWf5Error      code
+// Webhook                            webhook
 //
 // ROUTING MAP
 // ──────────────────────────────────────────────────────────────────
-// ManualTrigger
-//    → SetErrorContext
 // LolosGuardrail
 //    → BalasDijawab
+// Webhook
+//    → KodeJavascriptTriggerWf5Error
 // </workflow-map>
 
 // =====================================================================
@@ -30,7 +30,7 @@ import { workflow, node, links } from '@n8n-as-code/transformer';
 @workflow({
     id: 'VnNq3B9mDcn1FgKR',
     name: '3rd-WF',
-    active: false,
+    active: true,
     isArchived: false,
     projectId: 'LWqg8648wZGMOBGI',
     settings: {
@@ -46,42 +46,6 @@ export class _3rdWfWorkflow {
     // =====================================================================
     // CONFIGURATION DES NOEUDS
     // =====================================================================
-
-    @node({
-        id: 'b81764e6-6ab8-4a8a-abdb-157e97b0a740',
-        name: 'Manual Trigger',
-        type: 'n8n-nodes-base.manualTrigger',
-        version: 1,
-        position: [912, 368],
-    })
-    ManualTrigger = {};
-
-    @node({
-        id: '001f2c56-32cb-4286-9684-a59c7436d7b4',
-        name: 'Set error context',
-        type: 'n8n-nodes-base.set',
-        version: 3.5,
-        position: [1168, 384],
-    })
-    SetErrorContext = {
-        assignments: {
-            assignments: [
-                {
-                    id: 'c0cb2e84-7cd5-45d1-ac45-8caa72089dbc',
-                    name: 'business_key',
-                    value: '={{ .order_id || .merchant_id || .id }}',
-                    type: 'string',
-                },
-                {
-                    id: '06a54a8e-0065-4880-86dc-6e1d21b47666',
-                    name: 'workflow_name',
-                    value: '={{ .name }}',
-                    type: 'string',
-                },
-            ],
-        },
-        options: {},
-    };
 
     @node({
         id: '12c7784b-41f3-455d-a48a-63cba33aaf7d',
@@ -161,13 +125,37 @@ export class _3rdWfWorkflow {
         options: {},
     };
 
+    @node({
+        id: '11d50290-2258-4600-9f17-d1efbca0c57f',
+        name: 'Kode JavaScript - Trigger WF5 Error',
+        type: 'n8n-nodes-base.code',
+        version: 2,
+        position: [1088, 416],
+    })
+    KodeJavascriptTriggerWf5Error = {
+        jsCode: "throw new Error('Simulasi error dari WF3');",
+    };
+
+    @node({
+        id: '5c12a571-692a-43a7-a771-6e4de89e0bdb',
+        webhookId: '515f655d-b193-4102-bed9-086717232e3a',
+        name: 'Webhook',
+        type: 'n8n-nodes-base.webhook',
+        version: 2.2,
+        position: [832, 448],
+    })
+    Webhook = {
+        path: 'error-dong-wf3',
+        options: {},
+    };
+
     // =====================================================================
     // ROUTAGE ET CONNEXIONS
     // =====================================================================
 
     @links()
     defineRouting() {
-        this.ManualTrigger.out(0).to(this.SetErrorContext.in(0));
         this.LolosGuardrail.out(0).to(this.BalasDijawab.in(0));
+        this.Webhook.out(0).to(this.KodeJavascriptTriggerWf5Error.in(0));
     }
 }

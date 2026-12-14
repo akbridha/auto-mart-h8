@@ -7,17 +7,17 @@ import { workflow, node, links } from '@n8n-as-code/transformer';
 // NODE INDEX
 // ──────────────────────────────────────────────────────────────────
 // Property name                    Node type (short)         Flags
-// ManualTrigger                      manualTrigger              [disabled]
-// SetErrorContext                    set                        [disabled]
-// McpServerTrigger                   mcpTrigger                 [AI]
+// McpServerTrigger                   mcpTrigger                 [AI] [creds]
 // ToolKpiMerchant                    postgresTool               [creds] [ai_tool]
 // ToolAlasanBatal                    postgresTool               [creds] [ai_tool]
 // ToolStatusStok                     postgresTool               [creds] [ai_tool]
+// KodeJavascriptTriggerWf5Error      code
+// Webhook                            webhook
 //
 // ROUTING MAP
 // ──────────────────────────────────────────────────────────────────
-// ManualTrigger
-//    → SetErrorContext
+// Webhook
+//    → KodeJavascriptTriggerWf5Error
 //
 // AI CONNECTIONS
 // McpServerTrigger.uses({ ai_tool: [ToolKpiMerchant, ToolAlasanBatal, ToolStatusStok] })
@@ -30,7 +30,7 @@ import { workflow, node, links } from '@n8n-as-code/transformer';
 @workflow({
     id: 'CH0H1uzSgHNSEU9x',
     name: '2nd-WF',
-    active: false,
+    active: true,
     isArchived: false,
     projectId: 'LWqg8648wZGMOBGI',
     settings: {
@@ -48,52 +48,16 @@ export class _2ndWfWorkflow {
     // =====================================================================
 
     @node({
-        id: 'd4193e5b-c191-434e-a436-b355c8fbb3e0',
-        name: 'Manual Trigger',
-        type: 'n8n-nodes-base.manualTrigger',
-        version: 1,
-        position: [0, 288],
-        disabled: true,
-    })
-    ManualTrigger = {};
-
-    @node({
-        id: '02425c47-fa76-415d-8a5c-47374eb48710',
-        name: 'Set error context',
-        type: 'n8n-nodes-base.set',
-        version: 3.5,
-        position: [176, 352],
-        disabled: true,
-    })
-    SetErrorContext = {
-        assignments: {
-            assignments: [
-                {
-                    id: 'd1b4f98b-56c4-4bc0-87bd-adfa1648b227',
-                    name: 'business_key',
-                    value: '={{ .order_id || .merchant_id || .id }}',
-                    type: 'string',
-                },
-                {
-                    id: 'a33f6440-f516-4543-9950-c9a4f59182fe',
-                    name: 'workflow_name',
-                    value: '={{ .name }}',
-                    type: 'string',
-                },
-            ],
-        },
-        options: {},
-    };
-
-    @node({
         id: '47499937-6a1d-4510-8f8c-47df3bdc99ed',
         webhookId: '6e82a2ff-7af1-4232-ba5f-48b6609ca3c9',
         name: 'MCP Server Trigger',
         type: '@n8n/n8n-nodes-langchain.mcpTrigger',
         version: 2.1,
         position: [256, 0],
+        credentials: { httpHeaderAuth: { id: 'aE5nchVajLlmMgte', name: 'H8Mart Webhook' } },
     })
     McpServerTrigger = {
+        authentication: 'headerAuth',
         path: 'wf2-merchant-data-tools',
     };
 
@@ -103,7 +67,7 @@ export class _2ndWfWorkflow {
         type: 'n8n-nodes-base.postgresTool',
         version: 2.7,
         position: [240, 160],
-        credentials: { postgres: { id: '16eVct9489HwYQkB', name: 'mcp_reader' } },
+        credentials: { postgres: { id: 'RDpHwRHKW3KvfFzZ', name: 'H8Mart mcp_reader' } },
     })
     ToolKpiMerchant = {
         descriptionType: 'manual',
@@ -134,7 +98,7 @@ GROUP BY o.merchant_id, m.name;`,
         type: 'n8n-nodes-base.postgresTool',
         version: 2.7,
         position: [496, 176],
-        credentials: { postgres: { id: '16eVct9489HwYQkB', name: 'mcp_reader' } },
+        credentials: { postgres: { id: 'RDpHwRHKW3KvfFzZ', name: 'H8Mart mcp_reader' } },
     })
     ToolAlasanBatal = {
         descriptionType: 'manual',
@@ -161,7 +125,7 @@ ORDER BY occurrences DESC;`,
         type: 'n8n-nodes-base.postgresTool',
         version: 2.7,
         position: [720, 192],
-        credentials: { postgres: { id: '16eVct9489HwYQkB', name: 'mcp_reader' } },
+        credentials: { postgres: { id: 'RDpHwRHKW3KvfFzZ', name: 'H8Mart mcp_reader' } },
     })
     ToolStatusStok = {
         descriptionType: 'manual',
@@ -186,13 +150,37 @@ ORDER BY p.sku;`,
         options: {},
     };
 
+    @node({
+        id: '5880bd72-5633-4700-b9c6-53aee4788047',
+        name: 'Kode JavaScript - Trigger WF5 Error',
+        type: 'n8n-nodes-base.code',
+        version: 2,
+        position: [96, 384],
+    })
+    KodeJavascriptTriggerWf5Error = {
+        jsCode: "throw new Error('Simulasi error dari WF2');",
+    };
+
+    @node({
+        id: 'd1c7ffab-d94f-456c-b317-a635c98ee90e',
+        webhookId: '515f655d-b193-4102-bed9-086717232e3a',
+        name: 'Webhook',
+        type: 'n8n-nodes-base.webhook',
+        version: 2.2,
+        position: [-160, 416],
+    })
+    Webhook = {
+        path: 'error-dong-wf2',
+        options: {},
+    };
+
     // =====================================================================
     // ROUTAGE ET CONNEXIONS
     // =====================================================================
 
     @links()
     defineRouting() {
-        this.ManualTrigger.out(0).to(this.SetErrorContext.in(0));
+        this.Webhook.out(0).to(this.KodeJavascriptTriggerWf5Error.in(0));
 
         this.McpServerTrigger.uses({
             ai_tool: [this.ToolKpiMerchant.output, this.ToolAlasanBatal.output, this.ToolStatusStok.output],

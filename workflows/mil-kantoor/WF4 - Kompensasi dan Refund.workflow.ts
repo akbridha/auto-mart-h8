@@ -1,7 +1,7 @@
 import { workflow, node, links } from '@n8n-as-code/transformer';
 
 // <workflow-map>
-// Workflow : WF4 - Kompensasi dan Refund
+// Workflow : x-WF4 - Kompensasi dan Refund
 // Nodes   : 20  |  Connections: 6
 //
 // NODE INDEX
@@ -49,13 +49,13 @@ import { workflow, node, links } from '@n8n-as-code/transformer';
 
 @workflow({
     id: 'MpEmCIJG37iId9a5',
-    name: 'WF4 - Kompensasi dan Refund',
+    name: 'x-WF4 - Kompensasi dan Refund',
     active: false,
     isArchived: false,
     projectId: 'LWqg8648wZGMOBGI',
     settings: { executionOrder: 'v1', binaryMode: 'separate' },
 })
-export class Wf4KompensasiDanRefundWorkflow {
+export class XWf4KompensasiDanRefundWorkflow {
     // =====================================================================
     // CONFIGURATION DES NOEUDS
     // =====================================================================

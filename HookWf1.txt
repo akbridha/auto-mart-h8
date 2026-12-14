@@ -34,3 +34,26 @@ $ curl -X POST http://localhost:5690/webhook/order-created \
     "total": 100000,
     "status": "paid"
   }'
+
+
+  
+
+curl -X POST http://localhost:5690/webhook-test/order-created \
+  -H "Content-Type: application/json" \
+  -H "X-H8Mart-Token: h8mart-webhook-lab" \
+  -d '
+    {
+    "event": "order.created",
+    "order_id": "HM-TEST-001",
+    "customer_id": "C0100",
+    "merchant_id": "M001",
+    "total_amount": 80000,
+    "customer_note": "Tolong titip ke satpam.",
+    "items": [
+      {
+        "sku": "SKU-001",
+        "qty": 1
+      }
+    ]
+  }
+  '

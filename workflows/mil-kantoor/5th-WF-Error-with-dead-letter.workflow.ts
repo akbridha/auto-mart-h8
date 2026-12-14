@@ -22,7 +22,7 @@ import { workflow, node, links } from '@n8n-as-code/transformer';
 //      → SetInfoError
 //        → IfRetryHabis
 //          → CatatDeadLetterKePostgres
-//          → KirimAlertTelegram
+//        → KirimAlertTelegram
 // ErrorTrigger
 //    → SetInfoError (↩ loop)
 // </workflow-map>
@@ -198,7 +198,7 @@ export class _5thWfErrorWithDeadLetterWorkflow {
         name: 'IF Retry Habis?',
         type: 'n8n-nodes-base.if',
         version: 2.2,
-        position: [1136, 176],
+        position: [1072, 304],
     })
     IfRetryHabis = {
         conditions: {
@@ -256,7 +256,7 @@ RETURNING id;`,
         credentials: { telegramApi: { id: 'qd8lHEsZ9CZy0O7m', name: 'H8Mart Bot' } },
     })
     KirimAlertTelegram = {
-        chatId: '-1006065313131',
+        chatId: '-1005958076811',
         text: "={{ '[ERROR] H8Mart · ' + $json.workflow_name + '\\nNode: ' + $json.failed_node + '\\nWaktu: ' + DateTime.fromISO($json.failed_at).setZone('Asia/Jakarta').toFormat('dd/LL/yyyy HH:mm:ss') + ' WIB\\nBusiness key: ' + $json.business_key + '\\nError: ' + $json.error_message + '\\nDetail: ' + $json.execution_url }}",
         additionalFields: {
             appendAttribution: false,
@@ -273,7 +273,7 @@ RETURNING id;`,
         this.ErrorTrigger.out(0).to(this.SetInfoError.in(0));
         this.ManualDummyErrorData.out(0).to(this.SetInfoError.in(0));
         this.SetInfoError.out(0).to(this.IfRetryHabis.in(0));
+        this.SetInfoError.out(0).to(this.KirimAlertTelegram.in(0));
         this.IfRetryHabis.out(0).to(this.CatatDeadLetterKePostgres.in(0));
-        this.IfRetryHabis.out(0).to(this.KirimAlertTelegram.in(0));
     }
 }
