@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "signature": "1bdf3095e012c2b3c82d479b7c4c876eae75f209f877e61bdc5aeff50d528ee0",
+  "signature": "b89dfaff2a3df34658bd6128cc1bfade98ce752be3439787b55b670490b14aa7",
   "n8nacVersion": "2.7.0",
   "n8nVersion": "2.44.7",
-  "generatedAt": "2026-12-13T01:48:45.665Z",
-  "reason": "sync-initialized"
+  "generatedAt": "2026-12-14T00:43:37.958Z",
+  "reason": "snapshot:webview-refresh"
 }

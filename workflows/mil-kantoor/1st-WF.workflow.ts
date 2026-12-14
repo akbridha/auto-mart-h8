@@ -40,7 +40,7 @@ import { workflow, node, links } from '@n8n-as-code/transformer';
 // JadwalDigest0700Wib                scheduleTrigger
 // HitungKpiHarian                    postgres                   [creds]
 // DigestKosong                       if
-// AlasanBatalTeratas                 mcpClient                  [onError→regular]
+// AlasanBatalTeratas                 mcpClient                  [onError→regular] [creds]
 // TambahAlasanKeDigest               code
 // KirimDigestTelegram                telegram                   [creds]
 // KirimDigestNotification            httpRequest                [creds]
@@ -99,7 +99,7 @@ import { workflow, node, links } from '@n8n-as-code/transformer';
 @workflow({
     id: 'QfWFriN1zZlweWql',
     name: '1st-WF',
-    active: false,
+    active: true,
     isArchived: false,
     projectId: 'LWqg8648wZGMOBGI',
     settings: {
@@ -143,7 +143,7 @@ export class _1stWfWorkflow {
         type: 'n8n-nodes-base.postgres',
         version: 2.7,
         position: [240, 704],
-        credentials: { postgres: { id: 'zthIHfpbd8DcVtTF', name: 'H8Mart ops_writer' } },
+        credentials: { postgres: { id: 'd3tXmpZJjjAvrzCc', name: 'H8Mart ops_writer' } },
         notes: 'ops_writer boleh SELECT core.* (lihat data-contract.md bagian 1). Hanya merchant active yang disinkron.',
         notesInFlow: true,
     })
@@ -172,7 +172,7 @@ export class _1stWfWorkflow {
         type: 'n8n-nodes-base.httpRequest',
         version: 4.2,
         position: [768, 832],
-        credentials: { httpHeaderAuth: { id: 'w7b1bwoxpM9Xy3YB', name: 'H8Mart Mock API Key' } },
+        credentials: { httpHeaderAuth: { id: 'OWlJ4hg81s0qfvmt', name: 'H8Mart Mock API' } },
         onError: 'continueErrorOutput',
         retryOnFail: true,
         maxTries: 3,
@@ -195,7 +195,7 @@ export class _1stWfWorkflow {
         type: 'n8n-nodes-base.postgres',
         version: 2.7,
         position: [1008, 704],
-        credentials: { postgres: { id: 'zthIHfpbd8DcVtTF', name: 'H8Mart ops_writer' } },
+        credentials: { postgres: { id: 'd3tXmpZJjjAvrzCc', name: 'H8Mart ops_writer' } },
         notes: 'merchant_id diambil dari item Loop Per Merchant (bukan dari output error) karena output error belum tentu membawa field itu.',
         notesInFlow: true,
     })
@@ -212,7 +212,7 @@ VALUES ('WF1 Stock Sync', 'Ambil Stok Merchant API', '{{ $execution.id }}', '{{ 
         type: 'n8n-nodes-base.httpRequest',
         version: 4.2,
         position: [1248, 704],
-        credentials: { httpHeaderAuth: { id: 'w7b1bwoxpM9Xy3YB', name: 'H8Mart Mock API Key' } },
+        credentials: { httpHeaderAuth: { id: 'OWlJ4hg81s0qfvmt', name: 'H8Mart Mock API' } },
         notes: 'Jejak tambahan lewat Notification API; alert utama tetap lewat Error Workflow (WF5) saat node ini sendiri gagal.',
         notesInFlow: true,
     })
@@ -294,7 +294,7 @@ return rows.map(r => ({ json: r }));`,
         type: 'n8n-nodes-base.postgres',
         version: 2.7,
         position: [480, 960],
-        credentials: { postgres: { id: 'zthIHfpbd8DcVtTF', name: 'H8Mart ops_writer' } },
+        credentials: { postgres: { id: 'd3tXmpZJjjAvrzCc', name: 'H8Mart ops_writer' } },
         notesInFlow: true,
     })
     AmbilKatalogProduk = {
@@ -324,7 +324,7 @@ return rows.map(r => ({ json: r }));`,
         type: 'n8n-nodes-base.postgres',
         version: 2.7,
         position: [1008, 1040],
-        credentials: { postgres: { id: 'zthIHfpbd8DcVtTF', name: 'H8Mart ops_writer' } },
+        credentials: { postgres: { id: 'd3tXmpZJjjAvrzCc', name: 'H8Mart ops_writer' } },
         notes: 'ON CONFLICT (merchant_id, product_id) supaya dua kali jalan tidak membuat baris ganda (205 baris tetap 205).',
         notesInFlow: true,
     })
@@ -339,7 +339,7 @@ return rows.map(r => ({ json: r }));`,
         name: 'Gagal: Sinkron 0 Baris',
         type: 'n8n-nodes-base.stopAndError',
         version: 1,
-        position: [240, 1248],
+        position: [464, 1072],
         notes: 'Stop and Error terkendali: melempar error supaya Error Workflow (WF5) menangkap dan mengirim alert, bukan diam-diam dianggap sukses.',
         notesInFlow: true,
     })
@@ -353,7 +353,7 @@ return rows.map(r => ({ json: r }));`,
         type: 'n8n-nodes-base.postgres',
         version: 2.7,
         position: [0, 1360],
-        credentials: { postgres: { id: 'zthIHfpbd8DcVtTF', name: 'H8Mart ops_writer' } },
+        credentials: { postgres: { id: 'd3tXmpZJjjAvrzCc', name: 'H8Mart ops_writer' } },
         notes: 'new_stockouts disederhanakan jadi 0 di sini (placeholder) dan duration_ms memakai field timestamp dari Schedule Trigger; sempurnakan bila mengejar nilai penuh (deteksi produk baru habis).',
         notesInFlow: true,
     })
@@ -411,13 +411,11 @@ RETURNING duration_ms, rows_synced, new_stockouts;`,
         type: 'n8n-nodes-base.telegram',
         version: 1.2,
         position: [480, 1280],
-        credentials: { telegramApi: { id: 'zGfKpnN6COPpagxN', name: 'Telegram account' } },
+        credentials: { telegramApi: { id: 'qd8lHEsZ9CZy0O7m', name: 'H8Mart Bot' } },
         notes: 'Dikirim ke grup H8Mart Tim Ops. Pilih credential Telegram API yang tersedia di instance n8n. Hindari karakter _ dan * di teks (lihat guide/telegram-bot.md), jadi Parse Mode HTML dipakai.',
         notesInFlow: true,
     })
     AlertPerlambatan = {
-        resource: 'message',
-        operation: 'sendMessage',
         chatId: '-1005958076811',
         text: '=[SLOW] Sinkron stok H8Mart melewati ambang ({{ $json.duration_ms }} ms). execution_id={{ $execution.id }}',
         additionalFields: {
@@ -481,7 +479,7 @@ RETURNING duration_ms, rows_synced, new_stockouts;`,
         type: 'n8n-nodes-base.httpRequest',
         version: 4.2,
         position: [1248, 1360],
-        credentials: { httpHeaderAuth: { id: 'w7b1bwoxpM9Xy3YB', name: 'H8Mart Mock API Key' } },
+        credentials: { httpHeaderAuth: { id: 'OWlJ4hg81s0qfvmt', name: 'H8Mart Mock API' } },
         notesInFlow: true,
     })
     LaporkanProdukHabis = {
@@ -504,7 +502,7 @@ RETURNING duration_ms, rows_synced, new_stockouts;`,
         position: [0, 560],
     })
     StickyNoteJalurA = {
-        content: `## Jalur A Â· Sinkron stok (15 menit)
+        content: `## Jalur A· Sinkron stok (15 menit)
 Ambil stok tiap merchant (Retry On Fail, batch 1), normalisasi, Merge dengan katalog produk, Upsert idempotent ke core.merchant_stock. Catat Sync Run, heartbeat Uptime Kuma, alert perlambatan, dan deteksi sinkron 0 baris (gagal diam-diam) semuanya berakhir di alert grup H8Mart Tim Ops lewat Error Workflow WF5.`,
     };
 
@@ -515,7 +513,7 @@ Ambil stok tiap merchant (Retry On Fail, batch 1), normalisasi, Merge dengan kat
         type: 'n8n-nodes-base.webhook',
         version: 2.1,
         position: [0, 304],
-        credentials: { httpHeaderAuth: { id: 'GuNirTSDFwBpyVJ5', name: 'WF1 Header Auth' } },
+        credentials: { httpHeaderAuth: { id: 'aE5nchVajLlmMgte', name: 'H8Mart Webhook' } },
         notes: 'Console runs from mock-api container: leave Base URL empty, use path order-created, and send X-H8Mart-Token. Payload needs event, order_id, customer_id, merchant_id, total_amount, and items.',
         notesInFlow: true,
     })
@@ -558,7 +556,7 @@ return [{ json: { ...body, _valid: valid } }];`,
                 caseSensitive: true,
                 leftValue: '',
                 typeValidation: 'strict',
-                version: 2,
+                version: 3,
             },
             conditions: [
                 {
@@ -568,6 +566,7 @@ return [{ json: { ...body, _valid: valid } }];`,
                         type: 'boolean',
                         operation: 'true',
                     },
+                    id: '2cae904a-78fa-4ad7-9c11-e5acc0c3f938',
                 },
             ],
             combinator: 'and',
@@ -581,7 +580,7 @@ return [{ json: { ...body, _valid: valid } }];`,
         type: 'n8n-nodes-base.postgres',
         version: 2.7,
         position: [720, 224],
-        credentials: { postgres: { id: 'zthIHfpbd8DcVtTF', name: 'H8Mart ops_writer' } },
+        credentials: { postgres: { id: 'RDpHwRHKW3KvfFzZ', name: 'H8Mart mcp_reader' } },
         notes: 'Do not use $executeQuery in Code nodes. This PostgreSQL node uses ops_writer and reads the stock snapshot; jalur B checks stock and does not reduce merchant_stock.',
         notesInFlow: true,
     })
@@ -635,12 +634,13 @@ return [{ json: { ...$json, stock, insufficient, stockStatus: insufficient.lengt
                                     type: 'string',
                                     operation: 'equals',
                                 },
+                                id: '13359b79-0198-4724-9356-c6091ae1bb53',
                             },
                         ],
                         combinator: 'and',
                     },
                     renameOutput: true,
-                    outputKey: 'stok habis',
+                    outputKey: 'habis',
                 },
                 {
                     conditions: {
@@ -658,12 +658,13 @@ return [{ json: { ...$json, stock, insufficient, stockStatus: insufficient.lengt
                                     type: 'string',
                                     operation: 'equals',
                                 },
+                                id: '4928e453-8deb-4766-85ce-11f2471a88d4',
                             },
                         ],
                         combinator: 'and',
                     },
                     renameOutput: true,
-                    outputKey: 'stok tipis',
+                    outputKey: 'tipis',
                 },
                 {
                     conditions: {
@@ -681,12 +682,13 @@ return [{ json: { ...$json, stock, insufficient, stockStatus: insufficient.lengt
                                     type: 'string',
                                     operation: 'equals',
                                 },
+                                id: 'c2002d3e-db38-4158-9c87-a2e1b353e49b',
                             },
                         ],
                         combinator: 'and',
                     },
                     renameOutput: true,
-                    outputKey: 'stok cukup',
+                    outputKey: 'cukup',
                 },
             ],
         },
@@ -699,7 +701,7 @@ return [{ json: { ...$json, stock, insufficient, stockStatus: insufficient.lengt
         type: 'n8n-nodes-base.postgres',
         version: 2.7,
         position: [1200, 128],
-        credentials: { postgres: { id: 'zthIHfpbd8DcVtTF', name: 'H8Mart ops_writer' } },
+        credentials: { postgres: { id: 'd3tXmpZJjjAvrzCc', name: 'H8Mart ops_writer' } },
         notes: 'ops_writer credential is referenced in code. ON CONFLICT order_id prevents duplicate events. Jalur B records core.orders; order_items and stock decrement are outside the current checklist.',
         notesInFlow: true,
     })
@@ -721,7 +723,7 @@ return [{ json: { ...$json, stock, insufficient, stockStatus: insufficient.lengt
     Respond200Diterima = {
         respondWith: 'json',
         responseBody:
-            "={{ { status: 'diterima', order_id: $json.order_id, ...( $json.stockStatus === 'tipis' ? { peringatan: 'stok_tipis' } : {} ) } }}",
+            "={{ { status: 'diterima', order_id: $json.order_id, ...( $('Evaluasi Hasil Stok').item.json.stockStatus === 'tipis' ? { peringatan: 'stok_tipis' } : {} ) } }}",
         options: {
             responseCode: 200,
         },
@@ -799,7 +801,7 @@ return [{ json: { ...$json, stock, insufficient, stockStatus: insufficient.lengt
         type: 'n8n-nodes-base.postgres',
         version: 2.7,
         position: [240, 1712],
-        credentials: { postgres: { id: 'zthIHfpbd8DcVtTF', name: 'H8Mart ops_writer' } },
+        credentials: { postgres: { id: 'd3tXmpZJjjAvrzCc', name: 'H8Mart ops_writer' } },
         notes: '"Kemarin" = core.data_info.hari_data_terakhir (lihat data-contract.md bagian 2), bukan CURRENT_DATE, supaya angka sama di laptop maupun VPS.',
         notesInFlow: true,
     })
@@ -861,18 +863,127 @@ ORDER BY m.merchant_id;`,
         type: '@n8n/n8n-nodes-langchain.mcpClient',
         version: 1,
         position: [768, 1632],
+        credentials: { httpHeaderAuth: { id: 'aE5nchVajLlmMgte', name: 'H8Mart Webhook' } },
         onError: 'continueRegularOutput',
         notes: 'Panggilan MCP Client deterministik (bukan lewat agent) ke tool WF2. Samakan endpoint dan toolName dengan path MCP Server Trigger dan nama tool yang dibuat di WF2.',
         notesInFlow: true,
     })
     AlasanBatalTeratas = {
         endpointUrl: 'http://n8n:5678/mcp/wf2-merchant-data-tools',
+        authentication: 'headerAuth',
         tool: {
             __rl: true,
-            value: 'alasan_batal_merchant',
+            value: 'Tool_Alasan_Batal',
             mode: 'list',
+            cachedResultName: 'Tool_Alasan_Batal',
         },
-        parameters: '{{ JSON.stringify({ merchant_id: $json.merchant_id, date: $json.tanggal }) }}',
+        parameters: {
+            '0': '{',
+            '1': '{',
+            '2': ' ',
+            '3': 'J',
+            '4': 'S',
+            '5': 'O',
+            '6': 'N',
+            '7': '.',
+            '8': 's',
+            '9': 't',
+            '10': 'r',
+            '11': 'i',
+            '12': 'n',
+            '13': 'g',
+            '14': 'i',
+            '15': 'f',
+            '16': 'y',
+            '17': '(',
+            '18': '{',
+            '19': ' ',
+            '20': 'm',
+            '21': 'e',
+            '22': 'r',
+            '23': 'c',
+            '24': 'h',
+            '25': 'a',
+            '26': 'n',
+            '27': 't',
+            '28': '_',
+            '29': 'i',
+            '30': 'd',
+            '31': ':',
+            '32': ' ',
+            '33': '$',
+            '34': 'j',
+            '35': 's',
+            '36': 'o',
+            '37': 'n',
+            '38': '.',
+            '39': 'm',
+            '40': 'e',
+            '41': 'r',
+            '42': 'c',
+            '43': 'h',
+            '44': 'a',
+            '45': 'n',
+            '46': 't',
+            '47': '_',
+            '48': 'i',
+            '49': 'd',
+            '50': ',',
+            '51': ' ',
+            '52': 'd',
+            '53': 'a',
+            '54': 't',
+            '55': 'e',
+            '56': ':',
+            '57': ' ',
+            '58': '$',
+            '59': 'j',
+            '60': 's',
+            '61': 'o',
+            '62': 'n',
+            '63': '.',
+            '64': 't',
+            '65': 'a',
+            '66': 'n',
+            '67': 'g',
+            '68': 'g',
+            '69': 'a',
+            '70': 'l',
+            '71': ' ',
+            '72': '}',
+            '73': ')',
+            '74': ' ',
+            '75': '}',
+            '76': '}',
+            mappingMode: 'defineBelow',
+            value: {
+                merchant_id: '={{ $json.merchant_id }}',
+                date: '={{ $json.tanggal }}',
+            },
+            matchingColumns: [],
+            schema: [
+                {
+                    id: 'merchant_id',
+                    displayName: 'merchant_id',
+                    defaultMatch: false,
+                    required: true,
+                    display: true,
+                    type: 'string',
+                    removed: false,
+                },
+                {
+                    id: 'date',
+                    displayName: 'date',
+                    defaultMatch: false,
+                    required: true,
+                    display: true,
+                    type: 'string',
+                    removed: false,
+                },
+            ],
+            attemptToConvertTypes: false,
+            convertFieldsToString: false,
+        },
         options: {},
     };
 
@@ -916,16 +1027,15 @@ return [{ json: { tanggal, total_order: totalOrder, batal_gagal: batalGagal, dig
         type: 'n8n-nodes-base.telegram',
         version: 1.2,
         position: [1248, 1632],
-        credentials: { telegramApi: { id: 'zGfKpnN6COPpagxN', name: 'Telegram account' } },
+        credentials: { telegramApi: { id: 'qd8lHEsZ9CZy0O7m', name: 'H8Mart Bot' } },
         notes: 'Dikirim ke grup H8Mart Tim Ops. Pilih credential Telegram API yang tersedia di instance n8n. Parse Mode HTML (bukan Markdown bawaan) supaya karakter seperti order_id tidak membuat Telegram menolak pesan.',
         notesInFlow: true,
     })
     KirimDigestTelegram = {
-        resource: 'message',
-        operation: 'sendMessage',
         chatId: '=-1005958076811',
         text: '={{ $json.digest_text }}',
         additionalFields: {
+            appendAttribution: false,
             parse_mode: 'HTML',
         },
     };
@@ -936,7 +1046,7 @@ return [{ json: { tanggal, total_order: totalOrder, batal_gagal: batalGagal, dig
         type: 'n8n-nodes-base.httpRequest',
         version: 4.2,
         position: [1488, 1632],
-        credentials: { httpHeaderAuth: { id: 'w7b1bwoxpM9Xy3YB', name: 'H8Mart Mock API Key' } },
+        credentials: { httpHeaderAuth: { id: 'OWlJ4hg81s0qfvmt', name: 'H8Mart Mock API' } },
         notes: 'Jejak opsional ke Notification API, selain bot Telegram.',
         notesInFlow: true,
     })
@@ -972,7 +1082,7 @@ return [{ json: { tanggal, total_order: totalOrder, batal_gagal: batalGagal, dig
         position: [0, 1568],
     })
     StickyNoteJalurC = {
-        content: `## Jalur C Â· Digest Ops 07.00 WIB
+        content: `## Jalur C  · Digest Ops 07.00 WIB
 Hitung KPI (order, cancel rate, SLA 30 menit) dari hari_data_terakhir, ambil alasan batal teratas lewat MCP Client ke WF2 (nilai penuh), lalu kirim ke grup H8Mart Tim Ops. Digest kosong dianggap gagal (Stop and Error -> alert WF5), tidak dikirim sebagai sukses.`,
     };
 

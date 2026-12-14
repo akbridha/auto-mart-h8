@@ -26,8 +26,8 @@
       "filename": "2nd-WF.workflow.ts"
     },
     "QfWFriN1zZlweWql": {
-      "lastSyncedHash": "d6634d3fd1de52f5c70c45f7fcdc5f3b31c5b11b4d3e245f9dd3dccc7f8a930a",
-      "lastSyncedAt": "2026-12-13T02:42:40.080Z",
+      "lastSyncedHash": "7c16607848ffa7a5b5cd772dc12e5fb479a376d194e89363174567f71ceae0fe",
+      "lastSyncedAt": "2026-12-14T01:56:22.201Z",
       "filename": "1st-WF.workflow.ts"
     },
     "CH0H1uzSgHNSEU9x": {
@@ -36,8 +36,8 @@
       "filename": "2nd-WF.workflow.ts"
     },
     "VnNq3B9mDcn1FgKR": {
-      "lastSyncedHash": "4fbcd43771ea6b548f58097ceb3368a20b988efc3ed6c183772ef7ee6cd1e28c",
-      "lastSyncedAt": "2026-12-13T02:41:56.372Z",
+      "lastSyncedHash": "f6f908f62882b764d75a707b3bdbb4822e7bc1c333a31ac860ed21624a277b80",
+      "lastSyncedAt": "2026-12-13T06:46:24.882Z",
       "filename": "3rd-WF.workflow.ts"
     },
     "qTX0D7Vh42hgY1Hl": {
@@ -46,14 +46,19 @@
       "filename": "4th-WF.workflow.ts"
     },
     "FzU38HO2H1QVUW5Z": {
-      "lastSyncedHash": "24ae8fce2ef1f45bfd965807830b5489689e788c761c9f3d4e88a155dcdbcb89",
-      "lastSyncedAt": "2026-12-13T02:38:37.806Z",
+      "lastSyncedHash": "e7fb5e7b49b39eca6f507d850e2c50c1ed3ac7255e859806f33fb1b4e5edeafb",
+      "lastSyncedAt": "2026-12-13T06:45:03.080Z",
       "filename": "5th-WF-Error-with-dead-letter.workflow.ts"
     },
     "biIna3RmGETVLQpV": {
       "lastSyncedHash": "86cafdbf0c3b96bc1c8ad1e918ea34537f76ac6ce821bcf92b9443749425f231",
       "lastSyncedAt": "2026-12-13T01:53:38.580Z",
       "filename": "My workflow.workflow.ts"
+    },
+    "MpEmCIJG37iId9a5": {
+      "lastSyncedHash": "51a0a6ae3c57be11e02f99afdec95887d4cb68fc327097ff70ec1f80b3923a95",
+      "lastSyncedAt": "2026-12-13T20:06:22.006Z",
+      "filename": "WF4 - Kompensasi dan Refund.workflow.ts"
     }
   }
 }

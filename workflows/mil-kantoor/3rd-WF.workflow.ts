@@ -101,7 +101,7 @@ export class _3rdWfWorkflow {
         name: 'Lolos Guardrail ?',
         type: 'n8n-nodes-base.if',
         version: 2.3,
-        position: [1968, 128],
+        position: [1536, 64],
     })
     LolosGuardrail = {
         conditions: {
@@ -133,7 +133,7 @@ export class _3rdWfWorkflow {
         name: 'Balas Dijawab',
         type: 'n8n-nodes-base.respondToWebhook',
         version: 1.5,
-        position: [2256, 48],
+        position: [1824, -16],
     })
     BalasDijawab = {
         options: {},
@@ -144,7 +144,7 @@ export class _3rdWfWorkflow {
         name: 'FallBack : AI Gagal',
         type: 'n8n-nodes-base.set',
         version: 3.5,
-        position: [2080, 368],
+        position: [1648, 304],
     })
     FallbackAiGagal = {
         options: {},
@@ -155,7 +155,7 @@ export class _3rdWfWorkflow {
         name: 'Balas Eskalasi',
         type: 'n8n-nodes-base.respondToWebhook',
         version: 1.5,
-        position: [2512, 256],
+        position: [2080, 192],
     })
     BalasEskalasi = {
         options: {},

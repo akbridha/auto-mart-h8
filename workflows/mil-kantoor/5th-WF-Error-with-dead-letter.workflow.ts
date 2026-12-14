@@ -2,7 +2,7 @@ import { workflow, node, links } from '@n8n-as-code/transformer';
 
 // <workflow-map>
 // Workflow : 5th-WF-Error-with-dead-letter
-// Nodes   : 6  |  Connections: 5
+// Nodes   : 7  |  Connections: 6
 //
 // NODE INDEX
 // ──────────────────────────────────────────────────────────────────
@@ -12,6 +12,7 @@ import { workflow, node, links } from '@n8n-as-code/transformer';
 // SetInfoError                       set
 // ErrorTrigger                       errorTrigger
 // IfRetryHabis                       if
+// CatatDeadLetterKePostgres          postgres                   [creds]
 // KirimAlertTelegram                 telegram                   [creds]
 //
 // ROUTING MAP
@@ -20,6 +21,7 @@ import { workflow, node, links } from '@n8n-as-code/transformer';
 //    → ManualDummyErrorData
 //      → SetInfoError
 //        → IfRetryHabis
+//          → CatatDeadLetterKePostgres
 //          → KirimAlertTelegram
 // ErrorTrigger
 //    → SetInfoError (↩ loop)
@@ -32,8 +34,9 @@ import { workflow, node, links } from '@n8n-as-code/transformer';
 @workflow({
     id: 'FzU38HO2H1QVUW5Z',
     name: '5th-WF-Error-with-dead-letter',
-    active: false,
+    active: true,
     isArchived: false,
+    projectId: 'LWqg8648wZGMOBGI',
     settings: { executionOrder: 'v1', binaryMode: 'separate' },
 })
 export class _5thWfErrorWithDeadLetterWorkflow {
@@ -223,17 +226,36 @@ export class _5thWfErrorWithDeadLetterWorkflow {
     };
 
     @node({
+        id: '0eec10f2-4c64-4cb0-93b1-dd1ea9c2c134',
+        name: 'Catat Dead-Letter ke Postgres',
+        type: 'n8n-nodes-base.postgres',
+        version: 2.7,
+        position: [1584, 336],
+        credentials: { postgres: { id: 'RDpHwRHKW3KvfFzZ', name: 'H8Mart mcp_reader' } },
+        notes: 'Pilih credential PostgreSQL ops_writer secara manual sebelum menjalankan workflow.',
+    })
+    CatatDeadLetterKePostgres = {
+        operation: 'executeQuery',
+        query: `INSERT INTO ops.dead_letter
+    (workflow, node, execution_id, business_key, error_message, payload, attempts)
+VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7)
+RETURNING id;`,
+        options: {
+            queryReplacement:
+                '={{ [$json.workflow_name, $json.failed_node, $json.execution_id, $json.business_key, $json.error_message, JSON.stringify($json.payload), $json.attempts] }}',
+        },
+    };
+
+    @node({
         id: '938f5868-120b-4c28-bd1e-bd789e4f1993',
         webhookId: 'e7746f4d-4544-4a86-a6ac-8a96ed5d74e3',
         name: 'Kirim Alert Telegram',
         type: 'n8n-nodes-base.telegram',
         version: 1.2,
         position: [1584, 144],
-        credentials: { telegramApi: { id: 'qd8lHEsZ9CZy0O7m', name: 'Telegram account' } },
+        credentials: { telegramApi: { id: 'qd8lHEsZ9CZy0O7m', name: 'H8Mart Bot' } },
     })
     KirimAlertTelegram = {
-        resource: 'message',
-        operation: 'sendMessage',
         chatId: '-1006065313131',
         text: "={{ '[ERROR] H8Mart · ' + $json.workflow_name + '\\nNode: ' + $json.failed_node + '\\nWaktu: ' + DateTime.fromISO($json.failed_at).setZone('Asia/Jakarta').toFormat('dd/LL/yyyy HH:mm:ss') + ' WIB\\nBusiness key: ' + $json.business_key + '\\nError: ' + $json.error_message + '\\nDetail: ' + $json.execution_url }}",
         additionalFields: {
@@ -251,6 +273,7 @@ export class _5thWfErrorWithDeadLetterWorkflow {
         this.ErrorTrigger.out(0).to(this.SetInfoError.in(0));
         this.ManualDummyErrorData.out(0).to(this.SetInfoError.in(0));
         this.SetInfoError.out(0).to(this.IfRetryHabis.in(0));
+        this.IfRetryHabis.out(0).to(this.CatatDeadLetterKePostgres.in(0));
         this.IfRetryHabis.out(0).to(this.KirimAlertTelegram.in(0));
     }
 }

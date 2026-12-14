@@ -1,0 +1,827 @@
+{
+  "name": "WF4 - Kompensasi dan Refund",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "compensation-refund",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "responseData": "allEntries",
+        "options": {}
+      },
+      "id": "e55b534b-8c56-448b-9175-e5c634ce0bfa",
+      "webhookId": "a1e4f8a2-7c39-4e21-9b6a-0e3f6d2c9a11",
+      "name": "Terima Event",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "__REPLACE_WITH_WF4_HEADER_AUTH_CRED_ID__",
+          "name": "WF4 Header Auth"
+        }
+      },
+      "notes": "Menerima delivery.late DAN order.failed di satu webhook (lihat Jenis Event? untuk routing). Header wajib X-H8Mart-Token. responseMode = onReceived supaya pemanggil langsung dapat 200 dan TIDAK menunggu approval Finance yang bisa berjam-jam.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT order_id, merchant_id, zone, total_amount, payment_status\nFROM core.orders\nWHERE order_id = '{{ $json.body.order_id }}';",
+        "options": {}
+      },
+      "id": "30ca75fc-aaa5-4572-adf6-011866b4a831",
+      "name": "Ambil Order",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        260,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "__REPLACE_WITH_OPS_WRITER_CRED_ID__",
+          "name": "H8Mart ops_writer"
+        }
+      },
+      "notes": "Ambil total_amount (nominal refund = core.orders.total_amount, bukan dari payload event), merchant_id, dan payment_status. Pakai ops_writer (ikut dipakai untuk INSERT/UPDATE ops.* di bawah).",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// === Kebijakan kompensasi & refund - dokumentasikan nominal final di docs/02-desain-solusi-roi.md ===\n// Voucher keterlambatan: tier berdasarkan menit telat (CONTOH, sesuaikan sendiri).\nconst VOUCHER_TIERS = [\n  { maxMinutes: 30, amount: 20000 },\n  { maxMinutes: 60, amount: 35000 },\n  { maxMinutes: Infinity, amount: 50000 },\n];\n// Ambang refund otomatis: di bawah ini auto, di atas butuh approval Finance.\n// Rp150.000 dipilih supaya fixture kecil (Rp80.000) auto dan fixture besar\n// (Rp296.000) menunggu approval, sesuai wf4-compensation-refund.md.\nconst REFUND_AUTO_THRESHOLD = 150000;\n\nconst event = $('Terima Event').item.json.body || {};\nconst order = $json || {};\n\nconst eventType = event.event; // 'delivery.late' atau 'order.failed' (data-contract.md bagian 5)\nconst orderId = event.order_id || order.order_id;\nconst minutesLate = Number(event.minutes_late || 0);\nconst reason = event.reason || null;\nconst totalAmount = Number(order.total_amount || 0);\n\nlet voucherAmount = 0;\nif (eventType === 'delivery.late') {\n  const tier = VOUCHER_TIERS.find((t) => minutesLate <= t.maxMinutes);\n  voucherAmount = tier ? tier.amount : 0;\n}\n\n// Nilai penuh: nominal refund = core.orders.total_amount, bukan dari payload event.\nconst refundAmount = totalAmount;\nconst needsApproval = refundAmount > REFUND_AUTO_THRESHOLD;\n\nreturn {\n  json: {\n    event_type: eventType,\n    order_id: orderId,\n    merchant_id: order.merchant_id || null,\n    minutes_late: minutesLate,\n    reason,\n    total_amount: totalAmount,\n    voucher_amount: voucherAmount,\n    refund_amount: refundAmount,\n    needs_approval: needsApproval,\n    refund_initial_status: needsApproval ? 'pending_approval' : 'pending',\n    idempotency_key_voucher: 'voucher-' + orderId,\n    idempotency_key_refund: 'refund-' + orderId,\n  },\n};\n"
+      },
+      "id": "de8429ae-b065-4e6b-9441-1a719818de8f",
+      "name": "Tentukan Kebijakan",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        520,
+        0
+      ],
+      "notes": "Gabungkan payload event (Terima Event) + baris order (Ambil Order) menjadi satu keputusan. Semua node di bawah membaca field ini lewat $('Tentukan Kebijakan').item.json.xxx, bukan dari $json langsung, supaya tetap terbaca walau item json berubah di Postgres/HTTP node berikutnya.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "2f6e54a7-2c58-406a-b9a9-4028064ad253",
+                    "leftValue": "={{ $json.event_type }}",
+                    "rightValue": "delivery.late",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "delivery.late"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "9e418611-9389-4f1a-82c6-048615190c5c",
+                    "leftValue": "={{ $json.event_type }}",
+                    "rightValue": "order.failed",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "order.failed"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Tidak Dikenal"
+        }
+      },
+      "id": "829a6723-d30e-47f5-ae6f-3d4e5b979af0",
+      "name": "Jenis Event?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        780,
+        0
+      ],
+      "notes": "Dua output eksplisit (delivery.late, order.failed) sesuai diagram + satu fallback 'Tidak Dikenal' (di luar screenshot asli) supaya event aneh gagal terkendali, bukan diam-diam hilang.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "errorMessage": "=WF4 menerima event_type tidak dikenal: {{ $json.event_type }} (order_id {{ $json.order_id }})"
+      },
+      "id": "a053ebf8-1519-48ca-b80a-674a0c2256cd",
+      "name": "Event Tidak Dikenal",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1040,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO ops.compensations (order_id, kind, amount, idempotency_key, status)\nVALUES (\n  '{{ $json.order_id }}',\n  'voucher',\n  {{ $json.voucher_amount }},\n  '{{ $json.idempotency_key_voucher }}',\n  'pending'\n)\nON CONFLICT (idempotency_key) DO NOTHING\nRETURNING *;",
+        "options": {}
+      },
+      "id": "7fffb276-4382-42ce-a261-6e55afe98821",
+      "name": "Catat Voucher",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        260,
+        320
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "__REPLACE_WITH_OPS_WRITER_CRED_ID__",
+          "name": "H8Mart ops_writer"
+        }
+      },
+      "notes": "ON CONFLICT (idempotency_key) DO NOTHING -> event dikirim dua kali tidak membuat baris kompensasi ganda. idempotency_key = 'voucher-' + order_id dari node Tentukan Kebijakan.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://mock-api:8080/payments/vouchers",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ $('Tentukan Kebijakan').item.json.idempotency_key_voucher }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  \"order_id\": $('Tentukan Kebijakan').item.json.order_id,\n  \"amount\": $('Tentukan Kebijakan').item.json.voucher_amount\n} }}",
+        "options": {}
+      },
+      "id": "657fed6a-abd7-4ab0-80fd-f4122280fec7",
+      "name": "Panggil Payment Voucher",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueErrorOutput",
+      "position": [
+        520,
+        320
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "__REPLACE_WITH_MOCK_API_KEY_CRED_ID__",
+          "name": "Mock API Key (X-Api-Key)"
+        }
+      },
+      "notes": "Endpoint sesuai data-contract.md 4.2: POST /payments/vouchers, body {order_id, amount}, header Idempotency-Key. X-Api-Key dikirim lewat credential genericCredentialType (header auth), bukan ditulis di parameter. Retry 3x. onError continueErrorOutput -> output 0 sukses, output 1 gagal (ke Catat Dead-Letter).",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE ops.compensations\nSET status = 'issued', payment_ref = '{{ $json.voucher_id }}'\nWHERE idempotency_key = '{{ $(\"Tentukan Kebijakan\").item.json.idempotency_key_voucher }}'\nRETURNING *;",
+        "options": {}
+      },
+      "id": "e901c9ff-cc4f-40aa-afc3-131275f5e21e",
+      "name": "Catat Voucher Selesai",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        780,
+        320
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "__REPLACE_WITH_OPS_WRITER_CRED_ID__",
+          "name": "H8Mart ops_writer"
+        }
+      },
+      "notes": "Di luar screenshot asli (yang hanya 3 kotak): ditambahkan supaya ops.compensations benar-benar sampai status 'issued' + payment_ref terisi (VC-xxxxx), seperti dicontohkan di Skenario wf4-compensation-refund.md bagian 1. Idempotent: update berulang pada key yang sama aman.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://mock-api:8080/notify",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  \"channel\": \"push\",\n  \"title\": \"Voucher keterlambatan diterbitkan\",\n  \"text\": \"Pesanan \" + $('Tentukan Kebijakan').item.json.order_id + \" mendapat voucher Rp\" + $('Tentukan Kebijakan').item.json.voucher_amount + \" karena keterlambatan pengiriman (\" + $('Tentukan Kebijakan').item.json.minutes_late + \" menit).\"\n} }}",
+        "options": {}
+      },
+      "id": "e62ec842-6340-449d-afbb-13b0255cdfa4",
+      "name": "Notifikasi Voucher",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 1500,
+      "position": [
+        1040,
+        320
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "__REPLACE_WITH_MOCK_API_KEY_CRED_ID__",
+          "name": "Mock API Key (X-Api-Key)"
+        }
+      },
+      "notes": "POST /notify (data-contract.md 4.3). Boleh diarahkan ke kanal lain, mis. 'ops-digest'.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO ops.refund_actions (order_id, idempotency_key, amount, status)\nVALUES (\n  '{{ $json.order_id }}',\n  '{{ $json.idempotency_key_refund }}',\n  {{ $json.refund_amount }},\n  '{{ $json.refund_initial_status }}'\n)\nON CONFLICT (idempotency_key) DO NOTHING\nRETURNING *;",
+        "options": {}
+      },
+      "id": "79d80b2e-d8d0-4ecf-885b-c516b3a4e1e2",
+      "name": "Catat Usulan Refund",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        260,
+        640
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "__REPLACE_WITH_OPS_WRITER_CRED_ID__",
+          "name": "H8Mart ops_writer"
+        }
+      },
+      "notes": "status awal 'pending_approval' bila di atas ambang, 'pending' bila auto. ON CONFLICT DO NOTHING -> event.failed dikirim dua kali tidak menduplikasi usulan refund.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f6eeeaeb-03f5-4b46-b660-a5d1d3af2e5c",
+              "leftValue": "={{ $('Tentukan Kebijakan').item.json.needs_approval }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "1747ce45-dbec-4e41-b68e-f3e6255c69ea",
+      "name": "Perlu Approval?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        520,
+        640
+      ],
+      "notes": "true (refund > ambang) -> Minta Approval Finance. false (refund <= ambang) -> langsung Panggil Payment Refund (auto).",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "sendAndWait",
+        "chatId": "__REPLACE_WITH_TIM_FINANCE_CHAT_ID__",
+        "message": "=Permintaan approval refund\n\nOrder: {{ $('Tentukan Kebijakan').item.json.order_id }}\nMerchant: {{ $('Tentukan Kebijakan').item.json.merchant_id }}\nAlasan gagal: {{ $('Tentukan Kebijakan').item.json.reason }}\nNominal refund: Rp{{ $('Tentukan Kebijakan').item.json.refund_amount }}\n\nSilakan Approve atau Decline di bawah ini.",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double"
+          }
+        },
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "64d6fef2-7623-4fa2-a151-8fb8e1fe5960",
+      "name": "Minta Approval Finance",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        780,
+        520
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "__REPLACE_WITH_TELEGRAM_BOT_CRED_ID__",
+          "name": "H8Mart Assistant Bot"
+        }
+      },
+      "notes": "chatId = chat_id grup H8Mart Tim Finance (angka negatif). Teks sengaja tanpa '_' atau '*' (Send and Wait selalu Markdown). Tombol satu-ketukan butuh 'Approve Within Chat' aktif di konfigurasi node + VPS HTTPS (telegram-bot.md); SELAMA LOKAL ganti node ini dengan Wait node (resume URL dibuka manual).",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "880441ca-bb72-497c-a231-baafc8519298",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "0f78f2ac-a049-4a66-9056-25167e5fb62d",
+      "name": "Disetujui?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1040,
+        520
+      ],
+      "notes": "Output Send and Wait (Approval): { data: { approved: true/false } }. true -> Panggil Payment Refund. false -> Tandai Ditolak (Payment TIDAK dipanggil).",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE ops.refund_actions\nSET status = 'rejected', approved_by = 'finance-telegram-decline'\nWHERE idempotency_key = '{{ $(\"Tentukan Kebijakan\").item.json.idempotency_key_refund }}'\nRETURNING *;",
+        "options": {}
+      },
+      "id": "6c6b4f25-7b48-4f90-8aad-378556cecab8",
+      "name": "Tandai Ditolak",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        1300,
+        760
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "__REPLACE_WITH_OPS_WRITER_CRED_ID__",
+          "name": "H8Mart ops_writer"
+        }
+      },
+      "notes": "Nilai penuh: Finance menolak -> tercatat 'rejected', Payment API tidak pernah dipanggil untuk order ini.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://mock-api:8080/payments/refunds",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ $('Tentukan Kebijakan').item.json.idempotency_key_refund }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  \"order_id\": $('Tentukan Kebijakan').item.json.order_id,\n  \"amount\": $('Tentukan Kebijakan').item.json.refund_amount\n} }}",
+        "options": {}
+      },
+      "id": "72e13d41-6c9f-4bc7-aa80-abcd76a657e5",
+      "name": "Panggil Payment Refund",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueErrorOutput",
+      "position": [
+        1300,
+        520
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "__REPLACE_WITH_MOCK_API_KEY_CRED_ID__",
+          "name": "Mock API Key (X-Api-Key)"
+        }
+      },
+      "notes": "Endpoint sesuai data-contract.md 4.2: POST /payments/refunds, body {order_id, amount}. Dipanggil dari DUA jalur: auto (Perlu Approval? = false) dan setelah Approve. Idempotency-Key sama persis di kedua jalur -> dikirim dua kali tetap satu transaksi Payment (replayed:true pada panggilan kedua).",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE ops.refund_actions\nSET status = 'refunded',\n    approved_by = '{{ $(\"Minta Approval Finance\").isExecuted ? \"finance-telegram\" : \"auto\" }}',\n    payment_ref = '{{ $json.refund_id }}'\nWHERE idempotency_key = '{{ $(\"Tentukan Kebijakan\").item.json.idempotency_key_refund }}'\nRETURNING *;",
+        "options": {}
+      },
+      "id": "df339abb-d459-4fd8-9db0-d87d8e9c4e4a",
+      "name": "Catat Refund Selesai",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        1560,
+        520
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "__REPLACE_WITH_OPS_WRITER_CRED_ID__",
+          "name": "H8Mart ops_writer"
+        }
+      },
+      "notes": "approved_by otomatis 'auto' atau 'finance-telegram' lewat $('Minta Approval Finance').isExecuted (true hanya bila jalur approval benar-benar dilalui). payment_ref dari refund_id respons Payment API.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://mock-api:8080/notify",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  \"channel\": \"push\",\n  \"title\": \"Refund selesai\",\n  \"text\": \"Refund sebesar Rp\" + $('Tentukan Kebijakan').item.json.refund_amount + \" untuk pesanan \" + $('Tentukan Kebijakan').item.json.order_id + \" telah dibayarkan.\"\n} }}",
+        "options": {}
+      },
+      "id": "3daee997-3d81-4db1-8fa4-73c110e5faa4",
+      "name": "Notifikasi Refund",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 1500,
+      "position": [
+        1820,
+        520
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "__REPLACE_WITH_MOCK_API_KEY_CRED_ID__",
+          "name": "Mock API Key (X-Api-Key)"
+        }
+      },
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO ops.dead_letter (workflow, node, execution_id, business_key, error_message, payload, attempts, status)\nVALUES (\n  'WF4 Kompensasi dan Refund',\n  '{{ $(\"Panggil Payment Refund\").isExecuted ? \"Panggil Payment Refund\" : \"Panggil Payment Voucher\" }}',\n  '{{ $execution.id }}',\n  '{{ $(\"Tentukan Kebijakan\").item.json.order_id }}',\n  '{{ ($json.error && $json.error.message) ? $json.error.message : \"Payment API gagal setelah retry\" }}',\n  '{{ JSON.stringify($(\"Tentukan Kebijakan\").item.json).replace(/'/g, \"''\") }}'::jsonb,\n  3,\n  'open'\n)\nRETURNING *;",
+        "options": {}
+      },
+      "id": "5df1ceef-ad2b-455e-b2de-e184fdc14b10",
+      "name": "Catat Dead-Letter",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        1560,
+        760
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "__REPLACE_WITH_OPS_WRITER_CRED_ID__",
+          "name": "H8Mart ops_writer"
+        }
+      },
+      "notes": "Satu node dipakai bersama oleh output error 'Panggil Payment Voucher' DAN 'Panggil Payment Refund' (dibedakan lewat isExecuted) supaya kedua jalur Payment punya bukti dead-letter tanpa menggandakan node.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "errorMessage": "=WF4: Payment API gagal untuk order {{ $('Tentukan Kebijakan').item.json.order_id }} setelah retry - lihat ops.dead_letter (execution {{ $execution.id }})"
+      },
+      "id": "60960693-9cdb-4204-970b-8f334749e93b",
+      "name": "Gagal: Payment",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1820,
+        760
+      ],
+      "notes": "Sengaja melempar error SETELAH dead-letter tercatat, supaya Settings > Error Workflow (WF5) ikut memicu alert Telegram Tim Ops dengan business key."
+    },
+    {
+      "parameters": {
+        "content": "## Kebijakan Kompensasi (docs/02)\nDihitung satu kali di node **Tentukan Kebijakan**:\n\n- Voucher keterlambatan (tier CONTOH - sesuaikan & dokumentasikan):\n  - telat <=30 menit -> Rp20.000\n  - telat 31-60 menit -> Rp35.000\n  - telat >60 menit -> Rp50.000\n- Refund otomatis bila `total_amount` <= **Rp150.000**\n  (fixture kecil Rp80.000 -> auto; fixture besar Rp296.000 -> approval Finance).\n- Nominal refund = `core.orders.total_amount` (node **Ambil Order**),\n  BUKAN dari payload event.",
+        "height": 300,
+        "width": 480
+      },
+      "id": "7f5cf15b-8628-4667-a958-b163a1b3a1cf",
+      "name": "Sticky Kebijakan",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -340
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Sebelum dipakai: ganti semua placeholder\n`__REPLACE_WITH_...__` di credential node ini WAJIB diganti\nsetelah import, lewat UI n8n (bukan di file JSON):\n\n1. **WF4 Header Auth** (Webhook) - nama header `X-H8Mart-Token`,\n   nilai token kalian sendiri.\n2. **H8Mart ops_writer** (semua node Postgres) - credential\n   Postgres dengan role `ops_writer`.\n3. **Mock API Key** (semua node HTTP Request ke mock-api) -\n   Generic Credential Type > Header Auth, nama header `X-Api-Key`,\n   nilai = `MOCK_API_KEY` dari `.env` (wajib di SEMUA panggilan\n   mock-api kecuali `/health`, data-contract.md bagian 4).\n4. **H8Mart Assistant Bot** (Telegram) - credential Telegram API\n   dari BotFather.\n5. `chatId` di **Minta Approval Finance** - chat_id grup\n   H8Mart Tim Finance (angka negatif).\n6. **Settings > Error Workflow** - pilih workflow WF5 kalian\n   (saat ini placeholder di `settings.errorWorkflow`).\n\nSebelum commit ke repo: ganti ID credential balik menjadi\nplaceholder (submission.md), JANGAN commit token asli.",
+        "height": 460,
+        "width": 480
+      },
+      "id": "67b354c4-220f-444b-a499-8e99bc316947",
+      "name": "Sticky Placeholder",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        500,
+        -340
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Approval Finance via Telegram\nTombol Approve/Decline satu-ketukan (**Approve Within Chat**)\nhanya aktif setelah VPS HTTPS hidup (resume URL Telegram\nmenolak `localhost`). SELAMA LOKAL: ganti **Minta Approval\nFinance** dengan **Wait** node (Resume `On Webhook Call`,\nbuka `{{ $execution.resumeUrl }}` manual di browser laptop)\n- lihat telegram-bot.md bagian 'Menguji approval selama lokal'.\n\nCatatan: nama opsi persis untuk 'Approve Within Chat' bisa\nberbeda sedikit antar versi n8n 2.44.7 - cek langsung di\npanel node Telegram setelah import.",
+        "height": 280,
+        "width": 440
+      },
+      "id": "3b0486c0-ee8a-4f9d-a5d0-ed403802513b",
+      "name": "Sticky Approval",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        780,
+        820
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Kenapa ada node di luar screenshot?\nDibanding canvas contoh di gambar, ditambahkan:\n\n- **Event Tidak Dikenal** (fallback Switch) - event selain\n  delivery.late/order.failed gagal terkendali, bukan hilang\n  diam-diam.\n- **Catat Voucher Selesai** - supaya `ops.compensations`\n  benar-benar mencapai status `issued` + `payment_ref`\n  (bukan berhenti di `pending`), sesuai contoh query di\n  Skenario wf4-compensation-refund.md.\n\nJumlah dan nama node boleh berbeda dari contoh selama syarat\nMinimum/Nilai penuh terpenuhi (lihat guide/README.md 'Cara\nmembaca diagram').",
+        "height": 300,
+        "width": 460
+      },
+      "id": "6c05c500-adcc-42f4-b54c-1385e09cf8fd",
+      "name": "Sticky Perbedaan",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1040,
+        -340
+      ]
+    }
+  ],
+  "connections": {
+    "Terima Event": {
+      "main": [
+        [
+          {
+            "node": "Ambil Order",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ambil Order": {
+      "main": [
+        [
+          {
+            "node": "Tentukan Kebijakan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tentukan Kebijakan": {
+      "main": [
+        [
+          {
+            "node": "Jenis Event?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jenis Event?": {
+      "main": [
+        [
+          {
+            "node": "Catat Voucher",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Catat Usulan Refund",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Event Tidak Dikenal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Catat Voucher": {
+      "main": [
+        [
+          {
+            "node": "Panggil Payment Voucher",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Panggil Payment Voucher": {
+      "main": [
+        [
+          {
+            "node": "Catat Voucher Selesai",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Catat Dead-Letter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Catat Voucher Selesai": {
+      "main": [
+        [
+          {
+            "node": "Notifikasi Voucher",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Catat Usulan Refund": {
+      "main": [
+        [
+          {
+            "node": "Perlu Approval?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Perlu Approval?": {
+      "main": [
+        [
+          {
+            "node": "Minta Approval Finance",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Panggil Payment Refund",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Minta Approval Finance": {
+      "main": [
+        [
+          {
+            "node": "Disetujui?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Disetujui?": {
+      "main": [
+        [
+          {
+            "node": "Panggil Payment Refund",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Tandai Ditolak",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Panggil Payment Refund": {
+      "main": [
+        [
+          {
+            "node": "Catat Refund Selesai",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Catat Dead-Letter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Catat Refund Selesai": {
+      "main": [
+        [
+          {
+            "node": "Notifikasi Refund",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Catat Dead-Letter": {
+      "main": [
+        [
+          {
+            "node": "Gagal: Payment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "__REPLACE_WITH_WF5_WORKFLOW_ID__",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "b940a300-e4fb-4704-9a77-4814be1aaae6",
+  "meta": {
+    "instanceId": "h8mart-wf4-1aa60457-b593-42a4-b316-5d1e2e593cc6"
+  },
+  "id": "54a6bfce7ebb4eec",
+  "tags": []
+}
