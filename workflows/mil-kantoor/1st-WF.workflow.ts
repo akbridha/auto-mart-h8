@@ -105,7 +105,6 @@ import { workflow, node, links } from '@n8n-as-code/transformer';
     name: '1st-WF',
     active: true,
     isArchived: false,
-    projectId: 'LWqg8648wZGMOBGI',
     settings: {
         errorWorkflow: 'FzU38HO2H1QVUW5Z',
         timezone: 'Asia/Jakarta',
@@ -432,7 +431,7 @@ RETURNING duration_ms, rows_synced, new_stockouts;`,
         name: 'Heartbeat Uptime Kuma',
         type: 'n8n-nodes-base.httpRequest',
         version: 4.2,
-        position: [768, 1360],
+        position: [768, 1376],
         onError: 'continueRegularOutput',
         retryOnFail: true,
         maxTries: 2,
@@ -584,13 +583,13 @@ return [{ json: { ...body, _valid: valid } }];`,
         type: 'n8n-nodes-base.postgres',
         version: 2.7,
         position: [720, 224],
-        credentials: { postgres: { id: 'RDpHwRHKW3KvfFzZ', name: 'H8Mart mcp_reader' } },
+        credentials: { postgres: { id: 'd3tXmpZJjjAvrzCc', name: 'H8Mart ops_writer' } },
         notes: 'Do not use $executeQuery in Code nodes. This PostgreSQL node uses ops_writer and reads the stock snapshot; jalur B checks stock and does not reduce merchant_stock.',
         notesInFlow: true,
     })
     CekStokOrder = {
         operation: 'executeQuery',
-        query: "WITH requested AS (SELECT * FROM jsonb_to_recordset('{{ JSON.stringify($json.items).replace(/'/g, \"''\") }}'::jsonb) AS i(sku text, qty integer)), stock AS (SELECT r.sku, r.qty AS diminta, COALESCE(ms.qty, 0) AS tersedia FROM requested r LEFT JOIN core.products p ON p.sku = r.sku LEFT JOIN core.merchant_stock ms ON ms.product_id = p.product_id AND ms.merchant_id = '{{ $json.merchant_id }}') SELECT '{{ $json.order_id }}' AS order_id, '{{ $json.customer_id }}' AS customer_id, '{{ $json.merchant_id }}' AS merchant_id, '{{ $json.total_amount }}' AS total_amount, '{{ $json.customer_note || '' }}' AS customer_note, json_agg(stock) AS stock FROM stock;",
+        query: "WITH requested AS (SELECT * FROM jsonb_to_recordset('{{ JSON.stringify($json.items).replace(/'/g, \"''\") }}'::jsonb) AS i(sku text, qty integer)), stock AS (SELECT r.sku, r.qty AS diminta, COALESCE(ms.qty, 0) AS tersedia FROM requested r LEFT JOIN core.products p ON p.sku = r.sku LEFT JOIN core.merchant_stock ms ON ms.product_id = p.product_id AND ms.merchant_id = '{{ $json.merchant_id }}') SELECT '{{ $json.order_id }}' AS order_id, '{{ $json.customer_id }}' AS customer_id, '{{ $json.merchant_id }}' AS merchant_id, '{{ $json.total_amount }}' AS total_amount, '{{ $json.customer_note || '' }}' AS customer_note, '{{ JSON.stringify($json.items).replace(/'/g, \"''\") }}'::jsonb AS items, json_agg(stock) AS stock FROM stock;",
         options: {},
     };
 
@@ -706,12 +705,12 @@ return [{ json: { ...$json, stock, insufficient, stockStatus: insufficient.lengt
         version: 2.7,
         position: [1200, 128],
         credentials: { postgres: { id: 'd3tXmpZJjjAvrzCc', name: 'H8Mart ops_writer' } },
-        notes: 'ops_writer credential is referenced in code. ON CONFLICT order_id prevents duplicate events. Jalur B records core.orders; order_items and stock decrement are outside the current checklist.',
+        notes: 'ops_writer inserts the order header and its item details. Product SKU is resolved against core.products so order_items receives product_id and the catalog price. Both inserts are idempotent.',
         notesInFlow: true,
     })
     CatatOrder = {
         operation: 'executeQuery',
-        query: "INSERT INTO core.orders (order_id, customer_id, merchant_id, zone, order_date, created_at, status, total_amount, payment_status, customer_note) SELECT '{{ $json.order_id }}', '{{ $json.customer_id }}', '{{ $json.merchant_id }}', c.zone, CURRENT_DATE, now(), 'active', {{ $json.total_amount }}, 'captured', '{{ $json.customer_note || '' }}' FROM core.customers c WHERE c.customer_id = '{{ $json.customer_id }}' ON CONFLICT (order_id) DO NOTHING;",
+        query: "INSERT INTO core.orders (order_id, customer_id, merchant_id, zone, order_date, created_at, status, total_amount, payment_status, customer_note) SELECT '{{ $json.order_id }}', '{{ $json.customer_id }}', '{{ $json.merchant_id }}', c.zone, CURRENT_DATE, now(), 'active', {{ $json.total_amount }}, 'captured', '{{ $json.customer_note || '' }}' FROM core.customers c WHERE c.customer_id = '{{ $json.customer_id }}' ON CONFLICT (order_id) DO NOTHING; INSERT INTO core.order_items (order_id, product_id, qty, unit_price) SELECT '{{ $json.order_id }}', p.product_id, i.qty, p.price FROM jsonb_to_recordset('{{ JSON.stringify($json.items).replace(/'/g, \"''\") }}'::jsonb) AS i(sku text, qty integer) JOIN core.products p ON p.sku = i.sku ON CONFLICT (order_id, product_id) DO UPDATE SET qty = EXCLUDED.qty, unit_price = EXCLUDED.unit_price;",
         options: {},
     };
 

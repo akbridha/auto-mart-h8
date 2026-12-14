@@ -1,6 +1,6 @@
 {
   "version": 4,
-  "activeEnvironmentId": "mil-kantoor",
+  "activeEnvironmentId": "akbar-duck",
   "environmentTargets": [
     {
       "id": "mils",
@@ -52,6 +52,17 @@
       "projectName": "Personal",
       "workflowsPath": "workflows/prod",
       "folderSync": true
+    },
+    {
+      "id": "akbar-duck",
+      "name": "akbar.duck",
+      "syncSlug": "akbar-duck",
+      "environmentTargetId": "prod",
+      "projectId": "personal",
+      "projectName": "Personal",
+      "workflowsPath": "workflows/akbar-duck",
+      "folderSync": true,
+      "description": "terbaru Desember"
     }
   ]
 }
